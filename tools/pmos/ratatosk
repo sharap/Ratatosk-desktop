@@ -1,0 +1,24 @@
+#!/bin/sh
+# Запуск Ratatosk на postmarketOS (Alpine, musl).
+#
+# Три вещи, которых не нужно на glibc-системах:
+#
+#  * Skiko (графика Compose) собран под glibc и грузится не из jar-а, а из
+#    /usr/lib/ratatosk — там лежит его копия, подправленная при сборке
+#    пакета: вместо glibc-овского загрузчика она просит прокладку
+#    libskiko-musl-shim.so (см. skiko-musl-shim.c);
+#  * JNA берёт свою нативную часть у системы (java-jna-native), а не из
+#    jar-а: там она тоже под glibc;
+#  * масштаб. На телефоне экран мелкий и плотный; Java читает GDK_SCALE,
+#    если сеанс его выставил, а RATATOSK_SCALE позволяет задать свой
+#    (например, RATATOSK_SCALE=2).
+#
+# И одна вещь для телефона: ratatosk.touch — палец через XWayland приходит
+# как мышь, а прокрутку перетаскиванием даёт прослойка в самом приложении.
+scale="${RATATOSK_SCALE:-${GDK_SCALE:-}}"
+exec /usr/bin/java \
+    -Dratatosk.touch=true \
+    -Dskiko.library.path=/usr/lib/ratatosk \
+    -Djna.boot.library.path=/usr/lib \
+    ${scale:+-Dsun.java2d.uiScale=$scale} \
+    -jar /usr/share/java/ratatosk/Ratatosk.jar "$@"

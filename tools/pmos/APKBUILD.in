@@ -1,0 +1,77 @@
+# Пакет Ratatosk для postmarketOS (Alpine). Шаблон: версию и контрольные
+# суммы вписывает `./gradlew :app:packagePmos -Pratatosk.pmos=true`,
+# готовый APKBUILD лежит в app/build/pmos/.
+#
+# Внутри — тот же jar, что и для других машин, с ядром под
+# aarch64-unknown-linux-musl. Собирается здесь только мелочь, которой
+# нет готовой: прокладка libskiko-musl-shim.so (Skiko собран под glibc,
+# а в musl нет символов `__*_chk` и `__pthread_key_create`) и правка
+# самого Skiko, чтобы он эту прокладку просил вместо glibc-загрузчика.
+#
+# Эфир (Bluetooth) в этой сборке есть: ядро слинковано с libdbus-1 из
+# пакетов Alpine (tools/pmos/dbus-sysroot.sh), а говорит оно с BlueZ.
+pkgname=ratatosk
+pkgver=@VERSION@
+pkgrel=0
+pkgdesc="Ratatosk — переписка без серверов"
+url="https://github.com/sharap/Ratatosk-desktop"
+arch="aarch64"
+license="AGPL-3.0-only"
+# openjdk17-jre, а не -headless: нужен AWT. java-jna-native — нативная
+# часть JNA под musl (своя в jar-е — под glibc). ffmpeg — голосовые и
+# кружки. libsecret — ключница; без неё приложение работает, но секреты
+# хранит у себя. libnotify — notify-send для уведомлений. dbus-libs и
+# bluez — эфир: библиотека ядра линкована с libdbus-1, а радио даёт BlueZ.
+depends="openjdk17-jre java-jna-native ffmpeg libstdc++ mesa-gl mesa-egl libx11 fontconfig font-dejavu libsecret libnotify dbus-libs bluez"
+makedepends="gcc musl-dev patchelf unzip"
+# !tracedeps: у пропатченного Skiko остаются glibc-имена (libc.so.6, libm.so.6),
+# которые musl отображает на себя; abuild начиная с Alpine 3.23 не находит
+# для них пакет и падает. Зависимости перечислены выше вручную.
+options="!check !strip !tracedeps"
+# Правила фаервола — отдельным подпакетом, который apk ставит сам, если в
+# системе есть nftables (у postmarketOS — всегда): без них LAN-транспорт
+# не слышит соседей. После установки: rc-service nftables reload.
+subpackages="$pkgname-nftables:nftables:noarch"
+source="Ratatosk-linux-arm64-musl-$pkgver.jar
+	skiko-awt-runtime-linux-arm64-@SKIKO@.jar
+	ratatosk
+	ratatosk.desktop
+	skiko-musl-shim.c
+	50_ratatosk.nft
+	icon.png
+	"
+builddir="$srcdir"
+
+build() {
+	gcc -shared -fPIC -O2 -Wl,-soname,libskiko-musl-shim.so \
+		-o libskiko-musl-shim.so skiko-musl-shim.c
+	unzip -o "skiko-awt-runtime-linux-arm64-@SKIKO@.jar" libskiko-linux-arm64.so
+	# `ld-linux-aarch64.so.1` в musl не существует — без правки загрузка
+	# останавливается на нём. `$ORIGIN` — прокладка лежит рядом.
+	patchelf --remove-needed ld-linux-aarch64.so.1 \
+		--add-needed libskiko-musl-shim.so \
+		--set-rpath '$ORIGIN' libskiko-linux-arm64.so
+}
+
+package() {
+	install -Dm644 "Ratatosk-linux-arm64-musl-$pkgver.jar" \
+		"$pkgdir"/usr/share/java/ratatosk/Ratatosk.jar
+	install -Dm755 libskiko-musl-shim.so libskiko-linux-arm64.so \
+		-t "$pkgdir"/usr/lib/ratatosk
+	install -Dm755 ratatosk "$pkgdir"/usr/bin/ratatosk
+	install -Dm644 ratatosk.desktop \
+		"$pkgdir"/usr/share/applications/chat.ratatosk.desktop.desktop
+	install -Dm644 icon.png \
+		"$pkgdir"/usr/share/icons/hicolor/512x512/apps/chat.ratatosk.desktop.png
+	install -Dm644 50_ratatosk.nft "$pkgdir"/etc/nftables.d/50_ratatosk.nft
+}
+
+nftables() {
+	pkgdesc="$pkgdesc (правила фаервола для LAN-транспорта)"
+	install_if="$pkgname=$pkgver-r$pkgrel nftables"
+	amove etc/nftables.d/50_ratatosk.nft
+}
+
+sha512sums="
+@SHA512SUMS@
+"

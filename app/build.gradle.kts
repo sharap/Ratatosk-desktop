@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -111,6 +112,90 @@ if (includeArm64) {
     }
 }
 
+// postmarketOS: PinePhone и другие телефоны на Alpine. Alpine — это musl,
+// а не glibc, и библиотека под aarch64-unknown-linux-gnu там не грузится:
+// ей нужен ld-linux-aarch64.so.1, которого в musl нет. Цель поэтому —
+// aarch64-unknown-linux-musl, а линкер — zig через cargo-zigbuild
+// (tools/pmos/zig-cc.sh): готового кросс-gcc под musl ни в Fedora, ни
+// в Debian нет, а zig несёт musl для всех архитектур в себе.
+//
+// `-crt-static`: musl-цели Rust по умолчанию линкуют libc статически, а
+// динамическая библиотека с такой libc не собирается. Ради .so libc должна
+// быть системной — /lib/ld-musl-aarch64.so.1.
+//
+// Эфир (bt) здесь есть, в отличие от glibc-варианта: `bluer` тянет
+// libdbus-sys, тому нужны заголовки и библиотека dbus **целевой** системы,
+// и для Alpine их можно взять из её же пакетов — tools/pmos/dbus-sysroot.sh
+// складывает их в отдельный sysroot, а pkg-config получает кросс-настройки
+// ниже. Для Debian-arm64 такого скрипта нет, и там эфир по-прежнему
+// отдельной просьбой.
+//
+// Подключается с -Pratatosk.pmos=true и вместе с -Pratatosk.arm64=true не
+// живёт: обе кладут библиотеку в один каталог JNA, linux-aarch64, — JNA
+// glibc от musl не отличает.
+val uniffiMuslDir = layout.buildDirectory.dir("generated/uniffi-linux-arm64-musl")
+val pmosSysrootDir = layout.buildDirectory.dir("pmos-sysroot")
+val pmosSysroot = tasks.register<Exec>("pmosSysroot") {
+    description = "Складывает sysroot с dbus под aarch64/musl из пакетов Alpine (для эфира)."
+    group = "ratatosk"
+    val script = rootDir.resolve("tools/pmos/dbus-sysroot.sh")
+    inputs.file(script)
+    outputs.dir(pmosSysrootDir)
+    commandLine("bash", script.absolutePath, pmosSysrootDir.get().asFile.absolutePath)
+}
+val buildRustCoreMusl = tasks.register<Exec>("buildRustCoreMusl") {
+    description = "Кросс-сборка ratatosk-ffi под Linux arm64 с musl (postmarketOS)."
+    configureCoreBuild(uniffiMuslDir, target = "aarch64-unknown-linux-musl")
+    dependsOn(pmosSysroot)
+    inputs.dir(pmosSysrootDir)
+    // pkg-config при кросс-сборке отказывается отвечать, пока ему не скажут,
+    // что это нарочно, — и ищет только там, куда указали суффиксом цели.
+    val sysroot = pmosSysrootDir.get().asFile.absolutePath
+    environment("PKG_CONFIG_ALLOW_CROSS", "1")
+    environment("PKG_CONFIG_SYSROOT_DIR_aarch64_unknown_linux_musl", sysroot)
+    environment("PKG_CONFIG_LIBDIR_aarch64_unknown_linux_musl", "$sysroot/usr/lib/pkgconfig")
+    environment("PKG_CONFIG_PATH_aarch64_unknown_linux_musl", "$sysroot/usr/lib/pkgconfig")
+    val zigCc = rootDir.resolve("tools/pmos/zig-cc.sh").absolutePath
+    environment("CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER", zigCc)
+    environment("CC_aarch64_unknown_linux_musl", zigCc)
+    environment("AR_aarch64_unknown_linux_musl", rootDir.resolve("tools/pmos/zig-ar.sh").absolutePath)
+    environment("CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS", "-C target-feature=-crt-static")
+    // Отладочные символы здесь снимаются не линкером, а после. Снимать их
+    // линкером значит передать zig `--strip-debug`, а zig понимает его как
+    // «снять всё», вместе с таблицей символов, — и генератор привязок в
+    // скрипте ядра не находит в библиотеке метаданных UniFFI. Поэтому
+    // библиотека собирается целиком (с отладкой она вдвое больше), а
+    // отладка снимается eu-strip-ом: тот, в отличие от strip из binutils,
+    // читает ELF любой архитектуры.
+    environment("CARGO_PROFILE_RELEASE_STRIP", "none")
+    val lib = uniffiMuslDir.map { it.file("resources/linux-aarch64/libratatosk_ffi.so") }
+    doFirst {
+        val path = System.getenv("PATH").orEmpty().split(File.pathSeparator)
+        fun has(tool: String) = path.any { File(it, tool).canExecute() }
+        require(has("cargo-zigbuild")) {
+            "Нет cargo-zigbuild. Установите его и zig: cargo install cargo-zigbuild; " +
+                "sudo dnf install zig (или pip install ziglang) — и цель Rust: " +
+                "rustup target add aarch64-unknown-linux-musl"
+        }
+        require(has("eu-strip")) { "Нет eu-strip (пакет elfutils): sudo dnf install elfutils" }
+        require(has("pkg-config")) { "Нет pkg-config: без него libdbus-sys не найдёт dbus в sysroot" }
+    }
+    doLast {
+        val file = lib.get().asFile
+        val strip = ProcessBuilder("eu-strip", "-g", file.absolutePath).inheritIO().start().waitFor()
+        check(strip == 0) { "eu-strip вернул $strip для $file" }
+    }
+}
+val includePmos = providers.gradleProperty("ratatosk.pmos").map { it.toBoolean() }.getOrElse(false)
+require(!(includePmos && includeArm64)) {
+    "-Pratatosk.pmos и -Pratatosk.arm64 вместе не собираются: обе библиотеки легли бы в linux-aarch64"
+}
+if (includePmos) {
+    tasks.matching { it.name == "packageUberJarForCurrentOS" }.configureEach {
+        (this as org.gradle.jvm.tasks.Jar).archiveFileName.set("Ratatosk-linux-arm64-musl-$appVersion.jar")
+    }
+}
+
 kotlin.sourceSets.named("main") {
     kotlin.srcDir(files(uniffiDir.map { it.dir("kotlin") }).builtBy(buildRustCore))
 }
@@ -122,14 +207,21 @@ sourceSets.named("main") {
     if (includeArm64) {
         resources.srcDir(files(uniffiArm64Dir.map { it.dir("resources") }).builtBy(buildRustCoreArm64))
     }
+    if (includePmos) {
+        resources.srcDir(files(uniffiMuslDir.map { it.dir("resources") }).builtBy(buildRustCoreMusl))
+    }
 }
+
+// Версия Skiko — та, что тянет Compose Multiplatform из каталога версий;
+// при обновлении Compose сверить: ./gradlew :app:dependencies | grep skiko
+val skikoVersion = "0.150.1"
 
 dependencies {
     implementation(compose.desktop.currentOs)
     // Графика Skia под arm64 — только когда её просят: это ещё десятки мегабайт
     // в сборке, а хозяйской машине она не нужна.
     if (includeArm64) {
-        implementation("org.jetbrains.skiko:skiko-awt-runtime-linux-arm64:0.150.1")
+        implementation("org.jetbrains.skiko:skiko-awt-runtime-linux-arm64:$skikoVersion")
     }
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
@@ -199,6 +291,76 @@ compose.desktop {
                 iconFile.set(project.file("src/main/resources/icon.png"))
             }
         }
+    }
+}
+
+// --- Пакет для postmarketOS ------------------------------------------------
+//
+// Сам .apk здесь не собирается: его делает abuild на телефоне (или
+// pmbootstrap), и это по-алпийски правильно — пакет подписывается ключом
+// того, кто его ставит. Здесь складывается всё, что abuild-у нужно: jar,
+// Skiko под arm64 из Maven, прокладка, обёртка, ярлык и APKBUILD с
+// вписанными версией и контрольными суммами. Дальше — README, «PinePhone».
+val skikoArm64 = files(
+    configurations.detachedConfiguration(
+        dependencies.create("org.jetbrains.skiko:skiko-awt-runtime-linux-arm64:$skikoVersion"),
+    ).apply { isTransitive = false },
+)
+
+tasks.register("packagePmos") {
+    description = "Складывает каталог для abuild: jar, Skiko arm64, прокладка, APKBUILD (postmarketOS)."
+    group = "ratatosk"
+    val jarName = "Ratatosk-linux-arm64-musl-$appVersion.jar"
+    val jar = layout.buildDirectory.file("compose/jars/$jarName")
+    val template = rootDir.resolve("tools/pmos/APKBUILD.in")
+    val extras = listOf("ratatosk", "ratatosk.desktop", "skiko-musl-shim.c", "50_ratatosk.nft").map { rootDir.resolve("tools/pmos/$it") }
+    val icon = projectDir.resolve("src/main/resources/icon.png")
+    val out = layout.buildDirectory.dir("pmos")
+    val version = appVersion
+    val skiko = skikoVersion
+    // В локальные значения, а не к полям скрипта: лямбда doLast, поймавшая
+    // поле, тащит за собой весь объект скрипта, а его кэш конфигурации
+    // хранить не умеет.
+    val skikoFiles = skikoArm64
+    if (includePmos) {
+        dependsOn("packageUberJarForCurrentOS")
+    } else {
+        doFirst { throw GradleException("packagePmos нужен -Pratatosk.pmos=true: без него jar собирается без ядра под musl") }
+    }
+    inputs.file(jar)
+    inputs.file(template)
+    inputs.files(extras)
+    inputs.file(icon)
+    inputs.files(skikoFiles)
+    inputs.property("version", version)
+    inputs.property("skiko", skiko)
+    outputs.dir(out)
+    doLast {
+        val dir = out.get().asFile
+        dir.deleteRecursively()
+        dir.mkdirs()
+        val skikoJar = skikoFiles.singleFile
+        val sources = linkedMapOf(
+            jarName to jar.get().asFile,
+            "skiko-awt-runtime-linux-arm64-$skiko.jar" to skikoJar,
+        )
+        extras.forEach { sources[it.name] = it }
+        sources["icon.png"] = icon
+        val sums = StringBuilder()
+        for ((name, src) in sources) {
+            val dst = File(dir, name)
+            src.copyTo(dst, overwrite = true)
+            if (name == "ratatosk") dst.setExecutable(true)
+            val digest = MessageDigest.getInstance("SHA-512").digest(dst.readBytes())
+            sums.append(digest.joinToString("") { b -> "%02x".format(b) }).append("  ").append(name).append('\n')
+        }
+        File(dir, "APKBUILD").writeText(
+            template.readText()
+                .replace("@VERSION@", version)
+                .replace("@SKIKO@", skiko)
+                .replace("@SHA512SUMS@", sums.toString().trimEnd()),
+        )
+        println("готово: $dir — скопируйте каталог на телефон и соберите пакет abuild-ом (README, «PinePhone»)")
     }
 }
 

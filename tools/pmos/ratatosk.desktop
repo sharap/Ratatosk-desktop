@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Ratatosk
+Comment=Переписка без серверов
+Exec=ratatosk
+Icon=chat.ratatosk.desktop
+Terminal=false
+Categories=Network;InstantMessaging;
+X-Purism-FormFactor=Workstation;Mobile;
