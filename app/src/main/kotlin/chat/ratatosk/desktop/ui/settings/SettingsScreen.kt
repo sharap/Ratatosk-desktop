@@ -521,7 +521,7 @@ fun PrivacySection(
             modifier = Modifier.fillMaxWidth().clickable { onToggleName(!showName) }.padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(Strings.SHOW_SENDER_NAME)
+            Text(Strings.SHOW_SENDER_NAME, modifier = Modifier.weight(1f))
             Switch(checked = showName, onCheckedChange = onToggleName)
         }
 
@@ -529,7 +529,7 @@ fun PrivacySection(
             modifier = Modifier.fillMaxWidth().clickable { onToggleText(!showText) }.padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(Strings.SHOW_MESSAGE_TEXT)
+            Text(Strings.SHOW_MESSAGE_TEXT, modifier = Modifier.weight(1f))
             Switch(checked = showText, onCheckedChange = onToggleText)
         }
     }

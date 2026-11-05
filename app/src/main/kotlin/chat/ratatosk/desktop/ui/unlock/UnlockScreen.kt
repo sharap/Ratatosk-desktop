@@ -1,6 +1,8 @@
 package chat.ratatosk.desktop.ui.unlock
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,12 +29,14 @@ fun UnlockScreen(viewModel: RatatoskViewModel, account: FfiAccount) {
     val isOpening by viewModel.isOpening.collectAsState()
     val pinRequired by viewModel.pinRequired.collectAsState()
 
+    // Пока содержимое помещается, оно по центру; на низком экране — прокрутка.
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = Strings.WELCOME_BACK,
@@ -103,5 +107,6 @@ fun UnlockScreen(viewModel: RatatoskViewModel, account: FfiAccount) {
                 Text(Strings.UNLOCK)
             }
         }
+    }
     }
 }

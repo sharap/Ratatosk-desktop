@@ -31,6 +31,7 @@ import java.time.LocalDate
 // слияние знакомств. Что обязано быть сказано человеку — по FFI.md.
 
 /** Раздел настроек полного клиента. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BackupSection(viewModel: RatatoskViewModel) {
     var showExport by remember { mutableStateOf(false) }
@@ -43,8 +44,9 @@ fun BackupSection(viewModel: RatatoskViewModel) {
         Spacer(Modifier.height(4.dp))
         Text(Strings.BACKUP_DESC, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { showExport = true }) { Text(Strings.BACKUP_EXPORT) }
+        // В узком окне две кнопки в ряд не помещаются — переносятся.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { showExport = true }) { Text(Strings.BACKUP_EXPORT, maxLines = 1) }
             OutlinedButton(onClick = {
                 val file = FilePicker.pickFile(Strings.IMPORT_PICK_TITLE) ?: return@OutlinedButton
                 scope.launch {

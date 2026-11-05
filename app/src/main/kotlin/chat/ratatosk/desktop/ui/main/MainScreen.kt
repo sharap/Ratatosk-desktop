@@ -219,20 +219,21 @@ private fun NavRail(viewModel: RatatoskViewModel, nav: NavState, isCompanionMode
                     Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null)
                 }
             },
-            label = { Text(Strings.CHATS) }
+            label = if (compact) null else ({ Text(Strings.CHATS) })
         )
         NavigationRailItem(
             selected = sectionSelected(Section.CONTACTS),
             onClick = { goToSection(Section.CONTACTS) },
             icon = { Icon(Icons.Default.AccountBox, contentDescription = null) },
-            label = { Text(Strings.CONTACTS) }
+            label = if (compact) null else ({ Text(Strings.CONTACTS) })
         )
         Spacer(Modifier.weight(1f))
         NavigationRailItem(
             selected = top == Pane.Settings,
             onClick = { viewModel.openSettings() },
             icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-            label = { Text(Strings.SETTINGS) }
+            // В узком окне подписи шире панели — остаются одни значки.
+            label = if (compact) null else ({ Text(Strings.SETTINGS) })
         )
         Spacer(Modifier.height(16.dp))
     }

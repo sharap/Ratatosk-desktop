@@ -432,6 +432,7 @@ private fun YggCard(ygg: chat.ratatosk.desktop.model.YggState?) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileDetails(
     fingerprint: String?,
@@ -498,26 +499,21 @@ fun ProfileDetails(
 
     Spacer(modifier = Modifier.height(16.dp))
 
-    Row(
+    // В узком окне кнопки в ряд не помещаются — переносятся на следующую строку.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Button(
-            onClick = onShowQr,
-            modifier = Modifier.weight(1f)
-        ) {
+        Button(onClick = onShowQr) {
             Icon(Icons.Default.QrCode, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(Strings.MY_QR_CODE)
+            Text(Strings.MY_QR_CODE, maxLines = 1)
         }
 
-        OutlinedButton(
-            onClick = onCopyLink,
-            modifier = Modifier.weight(1f)
-        ) {
+        OutlinedButton(onClick = onCopyLink) {
             Icon(Icons.Default.ContentCopy, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(Strings.COPY_LINK)
+            Text(Strings.COPY_LINK, maxLines = 1)
         }
     }
 }

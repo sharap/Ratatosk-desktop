@@ -507,6 +507,7 @@ fun BluetoothSection(viewModel: RatatoskViewModel) {
  * почему они вообще есть: сервера нет, значит ограничителя частоты нет
  * ни у кого, кроме нас самих.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GivingLimitsSection(viewModel: RatatoskViewModel) {
     val limits by viewModel.givingLimits.collectAsState()
@@ -529,20 +530,21 @@ fun GivingLimitsSection(viewModel: RatatoskViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // В узком окне кнопка переносится под поля, а не сжимает их.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = perPeer,
                 onValueChange = { perPeer = it.filter { ch -> ch.isDigit() }.take(6) },
                 label = { Text(Strings.GIVING_LIMITS_PER_PEER) },
                 singleLine = true,
-                modifier = Modifier.width(180.dp),
+                modifier = Modifier.width(150.dp),
             )
             OutlinedTextField(
                 value = total,
                 onValueChange = { total = it.filter { ch -> ch.isDigit() }.take(6) },
                 label = { Text(Strings.GIVING_LIMITS_TOTAL) },
                 singleLine = true,
-                modifier = Modifier.width(180.dp),
+                modifier = Modifier.width(150.dp),
             )
             Button(
                 onClick = { viewModel.setGivingLimits(parsedPeer!!, parsedTotal!!) },

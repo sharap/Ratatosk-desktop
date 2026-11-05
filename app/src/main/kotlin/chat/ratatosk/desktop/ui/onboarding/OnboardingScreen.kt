@@ -1,8 +1,8 @@
 package chat.ratatosk.desktop.ui.onboarding
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -17,6 +17,7 @@ import chat.ratatosk.desktop.ui.RatatoskViewModel
 import chat.ratatosk.desktop.ui.Strings
 import chat.ratatosk.desktop.ui.components.SecretTextField
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OnboardingScreen(viewModel: RatatoskViewModel) {
     var label by remember { mutableStateOf("") }
@@ -45,9 +46,11 @@ fun OnboardingScreen(viewModel: RatatoskViewModel) {
         )
     }
 
+    // На телефоне экран ниже, чем эта форма, — прокрутка целиком.
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -158,14 +161,15 @@ fun OnboardingScreen(viewModel: RatatoskViewModel) {
 
         Spacer(modifier = Modifier.height(16.dp))
         
-        Row {
+        // На узком экране две ссылки в ряд не помещаются — тогда столбиком.
+        FlowRow(horizontalArrangement = Arrangement.Center) {
             TextButton(onClick = { showCompanionSetup = true }) {
                 Icon(Icons.Default.Devices, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(Strings.LINK_COMPANION)
+                Text(Strings.LINK_COMPANION, maxLines = 1)
             }
             TextButton(onClick = { showImport = true }) {
-                Text(Strings.IMPORT_ARCHIVE)
+                Text(Strings.IMPORT_ARCHIVE, maxLines = 1)
             }
         }
 
@@ -177,12 +181,11 @@ fun OnboardingScreen(viewModel: RatatoskViewModel) {
             modifier = Modifier.fillMaxWidth(0.8f)
         )
 
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(0.8f).weight(1f),
-            contentPadding = PaddingValues(vertical = 8.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth(0.8f).padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(notices) { notice ->
+            notices.forEach { notice ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(

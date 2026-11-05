@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.*
@@ -37,20 +38,46 @@ fun AccountSelectionScreen(viewModel: RatatoskViewModel) {
     var confirmDelete by remember { mutableStateOf<FfiAccount?>(null) }
     var hiddenError by remember { mutableStateOf<String?>(null) }
 
+    // На узком экране (телефон) три действия в заголовок не помещаются —
+    // они уходят в меню.
+    BoxWithConstraints {
+    val compact = maxWidth < 600.dp
+    var menuOpen by remember { mutableStateOf(false) }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(Strings.SELECT_ACCOUNT) },
                 actions = {
-                    IconButton(onClick = { showCompanionSetup = true }) {
-                        Icon(Icons.Default.Devices, contentDescription = Strings.LINK_COMPANION)
-                    }
-                    TextButton(onClick = { showImport = true }) {
-                        Text(Strings.IMPORT_ARCHIVE)
-                    }
-                    TextButton(onClick = { showHiddenDialog = true }) {
-                        Text(Strings.FIND_HIDDEN)
+                    if (compact) {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = null)
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(Strings.LINK_COMPANION) },
+                                leadingIcon = { Icon(Icons.Default.Devices, contentDescription = null) },
+                                onClick = { menuOpen = false; showCompanionSetup = true }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(Strings.IMPORT_ARCHIVE) },
+                                onClick = { menuOpen = false; showImport = true }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(Strings.FIND_HIDDEN) },
+                                onClick = { menuOpen = false; showHiddenDialog = true }
+                            )
+                        }
+                    } else {
+                        IconButton(onClick = { showCompanionSetup = true }) {
+                            Icon(Icons.Default.Devices, contentDescription = Strings.LINK_COMPANION)
+                        }
+                        TextButton(onClick = { showImport = true }) {
+                            Text(Strings.IMPORT_ARCHIVE)
+                        }
+                        TextButton(onClick = { showHiddenDialog = true }) {
+                            Text(Strings.FIND_HIDDEN)
+                        }
                     }
                 }
             )
@@ -127,6 +154,7 @@ fun AccountSelectionScreen(viewModel: RatatoskViewModel) {
                 }
             }
         }
+    }
     }
 
     if (showHiddenDialog) {
