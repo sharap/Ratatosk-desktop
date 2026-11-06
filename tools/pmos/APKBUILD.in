@@ -22,7 +22,8 @@ license="AGPL-3.0-only"
 # кружки. libsecret — ключница; без неё приложение работает, но секреты
 # хранит у себя. libnotify — notify-send для уведомлений. dbus-libs и
 # bluez — эфир: библиотека ядра линкована с libdbus-1, а радио даёт BlueZ.
-depends="openjdk17-jre java-jna-native ffmpeg libstdc++ mesa-gl mesa-egl libx11 fontconfig font-dejavu libsecret libnotify dbus-libs bluez"
+# glib — gdbus, которым приложение зовёт экранную клавиатуру (sm.puri.OSK0).
+depends="openjdk17-jre java-jna-native ffmpeg libstdc++ mesa-gl mesa-egl libx11 fontconfig font-dejavu libsecret libnotify dbus-libs bluez glib"
 makedepends="gcc musl-dev patchelf unzip"
 # !tracedeps: у пропатченного Skiko остаются glibc-имена (libc.so.6, libm.so.6),
 # которые musl отображает на себя; abuild начиная с Alpine 3.23 не находит

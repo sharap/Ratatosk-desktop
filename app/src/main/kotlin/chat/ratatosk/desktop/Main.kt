@@ -5,12 +5,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
-import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberTrayState
@@ -25,12 +22,17 @@ import chat.ratatosk.desktop.ui.main.MainScreen
 import chat.ratatosk.desktop.ui.media.MediaViewerWindow
 import chat.ratatosk.desktop.util.DesktopNotifier
 import chat.ratatosk.desktop.util.NotificationIcon
+import chat.ratatosk.desktop.util.Osk
 import chat.ratatosk.desktop.util.TouchScroll
 import chat.ratatosk.desktop.util.TrayNotifier
 
 fun main() {
-    // Телефон: палец приходит как мышь, прокрутку даёт прослойка (см. TouchScroll).
-    if (TouchScroll.enabled) TouchScroll.install()
+    // Телефон: палец приходит как мышь, прокрутку даёт прослойка (см. TouchScroll),
+    // а экранную клавиатуру приходится звать самим (см. Osk).
+    if (TouchScroll.enabled) {
+        TouchScroll.install()
+        Osk.install()
+    }
     application {
         val settingsRepository = remember { SettingsRepository() }
         val viewModel = remember { RatatoskViewModel(settingsRepository) }
@@ -43,22 +45,19 @@ fun main() {
     
         var isWindowVisible by remember { mutableStateOf(true) }
         var bringToFront by remember { mutableStateOf(false) }
-        // Окно по умолчанию — 800×600. На телефоне экран меньше, и окно вылезало
-        // бы за край: тогда оно разворачивается во весь экран, а на случай, если
-        // оконный менеджер разворачивать не станет, сразу и размером с экран.
+        // Телефон (сенсорный режим): окно без декораций и развёрнутое. Размер
+        // ему даёт композитор, и он же перекладывает окно при повороте экрана.
+        // С декорациями AWT считал, что у окна есть рамка оконного менеджера,
+        // вычитал «угаданные» поля и перезапрашивал свой размер — окно
+        // оставалось меньше экрана и не замечало поворота.
+        // Маленький экран без сенсорного режима: только развернуть.
+        val mobile = TouchScroll.enabled
         val windowState = remember {
             val screen = runCatching {
                 java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
             }.getOrNull()
-            if (screen != null && (screen.width < 800 || screen.height < 600)) {
-                WindowState(
-                    placement = WindowPlacement.Maximized,
-                    position = WindowPosition(screen.x.dp, screen.y.dp),
-                    size = DpSize(screen.width.dp, screen.height.dp),
-                )
-            } else {
-                WindowState()
-            }
+            val small = screen != null && (screen.width < 800 || screen.height < 600)
+            if (mobile || small) WindowState(placement = WindowPlacement.Maximized) else WindowState()
         }
 
         val trayState = rememberTrayState()
@@ -116,6 +115,7 @@ fun main() {
         Window(
             onCloseRequest = { isWindowVisible = false },
             state = windowState,
+            undecorated = mobile,
             visible = isWindowVisible,
             title = Strings.APP_NAME
         ) {
