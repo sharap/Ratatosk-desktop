@@ -94,6 +94,11 @@ interface Backend {
     fun chatOpened(chatId: ByteArray)
     fun sendText(chatId: ByteArray, text: String)
     fun sendFiles(chatId: ByteArray, files: List<File>, text: String)
+    /**
+     * Передумать отправлять файлы, пока они выгружаются на телефон (компаньон).
+     * У полного клиента выгрузки нет — и отменять нечего.
+     */
+    fun cancelSend() {}
     fun reply(chatId: ByteArray, replyTo: ByteArray, text: String)
     fun editMessage(chatId: ByteArray, msgId: ByteArray, text: String)
     fun deleteMessages(chatId: ByteArray, msgIds: List<ByteArray>)

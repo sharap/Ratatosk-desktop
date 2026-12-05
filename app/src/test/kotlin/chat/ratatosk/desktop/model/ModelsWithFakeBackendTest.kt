@@ -70,6 +70,25 @@ class ModelsWithFakeBackendTest {
     }
 
     @Test
+    fun companionUploadIsTrackedUntilSentAndCanBeCancelled() {
+        val chats = ChatsModel(session)
+        chats.sendFiles(chatA, listOf(File("a"), File("b")), "")
+        assertEquals(2, chats.upload.value?.total)
+        chats.onEvent(AppEvent.UploadPaused)
+        assertEquals(true, chats.upload.value?.paused)
+        chats.onEvent(AppEvent.UploadResumed(1, 2))
+        assertEquals(1, chats.upload.value?.done)
+        assertEquals(false, chats.upload.value?.paused)
+        chats.onEvent(AppEvent.UploadFinished)
+        assertNull(chats.upload.value)
+
+        chats.sendFiles(chatA, listOf(File("c")), "")
+        chats.cancelUpload()
+        assertNull(chats.upload.value)
+        waitUntil { backend.calls.contains("cancelSend") }
+    }
+
+    @Test
     fun companionSendReachesBackend() {
         val chats = ChatsModel(session)
         chats.sendText(chatA, "привет")
@@ -390,6 +409,7 @@ class ModelsWithFakeBackendTest {
         override fun chatOpened(chatId: ByteArray) = rec("chatOpened")
         override fun sendText(chatId: ByteArray, text: String) = rec("sendText:${chatId.toHexString()}:$text")
         override fun sendFiles(chatId: ByteArray, files: List<File>, text: String) = rec("sendFiles")
+        override fun cancelSend() = rec("cancelSend")
         override fun reply(chatId: ByteArray, replyTo: ByteArray, text: String) = rec("reply")
         override fun editMessage(chatId: ByteArray, msgId: ByteArray, text: String) = rec("edit")
         override fun deleteMessages(chatId: ByteArray, msgIds: List<ByteArray>) = rec("delete")

@@ -504,6 +504,34 @@ fun ChatScreen(
                     }
                 }
                 TransportStrip(viewModel, isCompanion, companionLinked)
+                // Компаньон выгружает файлы на телефон: сообщения ещё нет,
+                // и полоса — единственное, что говорит о ходе и даёт отменить.
+                if (isCompanion) {
+                    val upload by viewModel.upload.collectAsState()
+                    upload?.takeIf { it.chatId.contentEquals(chatId) }?.let { up ->
+                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (!up.paused) {
+                                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Text(
+                                    when {
+                                        up.paused -> Strings.UPLOAD_PAUSED.format(up.done, up.total)
+                                        else -> Strings.UPLOAD_GOING.format(up.done, up.total)
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { viewModel.cancelUpload() }) { Text(Strings.CANCEL) }
+                            }
+                        }
+                    }
+                }
                 if (isCompanion && companionLinked && !isFresh) StaleStrip()
             }
         },

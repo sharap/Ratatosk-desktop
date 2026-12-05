@@ -160,7 +160,11 @@ class CompanionBackend(val companion: RatatoskCompanion) : Backend {
                     ?.completeExceptionally(IllegalStateException("File is no longer available"))
             }
             is FfiCompanionEvent.Wire -> emit(AppEvent.WireMismatch(event.theirs, event.ours))
+            // Выгрузка на телефон: оборвалась — ждёт, а не сорвалась.
+            is FfiCompanionEvent.SendPaused -> emit(AppEvent.UploadPaused)
+            is FfiCompanionEvent.SendResumed -> emit(AppEvent.UploadResumed(event.done.toInt(), event.total.toInt()))
             is FfiCompanionEvent.FilesSent -> {
+                emit(AppEvent.UploadFinished)
                 event.fileIds.forEach { emit(AppEvent.FileProgress(it, 1f)) }
                 emit(AppEvent.ChatsChanged)
             }
@@ -191,6 +195,8 @@ class CompanionBackend(val companion: RatatoskCompanion) : Backend {
     override fun requestHistory(chatId: ByteArray, limit: UInt) = companion.history(chatId, limit, null)
     override fun chatOpened(chatId: ByteArray) {}
     override fun sendText(chatId: ByteArray, text: String) = companion.sendText(chatId, text)
+
+    override fun cancelSend() = companion.cancelSend()
 
     override fun sendFiles(chatId: ByteArray, files: List<File>, text: String) =
         companion.sendFiles(chatId, files.map { FfiCompanionOutgoing(it.absolutePath, previewFor(it)) }, text)

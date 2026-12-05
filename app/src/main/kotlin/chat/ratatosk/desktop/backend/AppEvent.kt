@@ -144,6 +144,13 @@ sealed interface AppEvent {
      */
     data class PeerCannotHearUs(val chatId: ByteArray, val notice: String) : AppEvent
 
+    /** Компаньон: связь с телефоном оборвалась посреди выгрузки файлов — ждёт. */
+    data object UploadPaused : AppEvent
+    /** Компаньон: выгрузка продолжилась; [done] файлов из [total] уже у телефона. */
+    data class UploadResumed(val done: Int, val total: Int) : AppEvent
+    /** Компаньон: всё выгружено, телефон отправил сообщение. */
+    data object UploadFinished : AppEvent
+
     /** Текст §14, который показывается дословно (`HonestNotice`). */
     data class Notice(val text: String) : AppEvent
 

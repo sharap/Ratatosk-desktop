@@ -57,6 +57,9 @@ interface ChatsApi {
     fun clearSearch()
     fun sendText(chatId: ByteArray, text: String)
     fun sendFiles(chatId: ByteArray, files: List<File>, text: String)
+    /** Компаньон: файлы, которые сейчас выгружаются на телефон; `null` — ничего. */
+    val upload: StateFlow<Upload?>
+    fun cancelUpload()
 
     /**
      * Отправляет записанное голосовое.
@@ -192,7 +195,18 @@ class ChatsModel(session: SessionContext) : FeatureModel(session), ChatsApi {
         sendFiles(chatId, listOf(file), "")
     }
 
+    private val _upload = MutableStateFlow<Upload?>(null)
+    override val upload: StateFlow<Upload?> = _upload.asStateFlow()
+
+    override fun cancelUpload() {
+        _upload.value = null
+        session.io("Failed to cancel sending") { it.cancelSend() }
+    }
+
     override fun sendFiles(chatId: ByteArray, files: List<File>, text: String) {
+        // Компаньон сначала выгружает файлы на телефон, и сообщения до конца
+        // выгрузки нет вовсе — без полосы человек не видел бы ничего.
+        if (session.backend?.isCompanion == true) _upload.value = Upload(chatId, files.size)
         session.io("Failed to send files") { it.sendFiles(chatId, files, text) }
     }
 
@@ -372,6 +386,13 @@ class ChatsModel(session: SessionContext) : FeatureModel(session), ChatsApi {
                 }
             }
             is AppEvent.MessagesChanged -> loadMessages(event.chatId)
+            is AppEvent.UploadPaused -> _upload.update { it?.copy(paused = true) }
+            is AppEvent.UploadResumed -> _upload.update { it?.copy(paused = false, done = event.done, total = event.total) }
+            is AppEvent.UploadFinished -> _upload.value = null
+            // Отказ в отправке приходит событием, а не исключением; другого
+            // отказа во время выгрузки телефон не шлёт — значит, это он.
+            is AppEvent.Refused -> _upload.value = null
+            is AppEvent.Unlinked -> _upload.update { it?.copy(paused = true) }
             // Файл собрался — в сообщении он всё ещё «не полный»: `FfiFile`
             // это снимок, а события о ходе передачи чата не называют. Находим
             // чат по `fileId` и перечитываем его, иначе кнопки «Открыть» и
@@ -392,6 +413,7 @@ class ChatsModel(session: SessionContext) : FeatureModel(session), ChatsApi {
         searchJob?.cancel()
         loadedLimits.clear()
         markedRead.clear()
+        _upload.value = null
         _activeChatId.value = null
         _activeChatIdFlow.value = null
         _messages.value = emptyMap()
@@ -408,6 +430,15 @@ class ChatsModel(session: SessionContext) : FeatureModel(session), ChatsApi {
         const val DEFAULT_PAGE = 100
     }
 }
+
+/** Выгрузка файлов компаньоном на телефон. */
+data class Upload(
+    val chatId: ByteArray,
+    val total: Int,
+    val done: Int = 0,
+    /** Связь оборвалась: продолжится сама, куски уже у телефона. */
+    val paused: Boolean = false,
+)
 
 /**
  * Пределы ввода — числа ядра, а не клиента: записанные здесь отдельно, они

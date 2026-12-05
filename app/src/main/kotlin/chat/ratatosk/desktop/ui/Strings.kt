@@ -440,6 +440,8 @@ object Strings {
     )
     val ACCOUNT_SECOND_TITLE = tr("Второй аккаунт", "A second account")
     val ACCOUNT_SWITCH_TITLE = tr("Переключение аккаунта", "Switching accounts")
+    val UPLOAD_GOING = tr("Файлы уходят на телефон: %d из %d", "Sending files to the phone: %d of %d")
+    val UPLOAD_PAUSED = tr("Связь с телефоном прервалась — отправка продолжится сама (%d из %d)", "Lost the phone — sending will resume by itself (%d of %d)")
     val CHAT_NOTIFY_OFF = tr("Уведомления выключены", "Notifications off")
     val CHAT_NOTIFY_OFF_UNTIL = tr("Уведомления выключены до %s", "Notifications off until %s")
     val CHAT_NOTIFY_ON = tr("Включить уведомления", "Turn notifications on")
