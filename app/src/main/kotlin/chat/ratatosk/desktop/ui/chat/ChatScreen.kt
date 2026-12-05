@@ -367,6 +367,31 @@ fun ChatScreen(
                     }
                 }
 
+                // Собеседник здоровается впустую — сломан его приём, и
+                // отсюда не чинится (ядро 0.4.3). Ядро говорит это один раз,
+                // поэтому плашка висит, пока её не закроют.
+                if (!isGroup) {
+                    val notHeard by viewModel.notHeard.collectAsState()
+                    notHeard[chatId.toHexString()]?.let { notice ->
+                        Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    notice,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IconButton(onClick = { viewModel.dismissNotHeard(chatId) }) {
+                                    Icon(Icons.Default.Close, Strings.CLOSE, tint = MaterialTheme.colorScheme.onErrorContainer)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Вступление в канал историю не тянет (§7.4): лента
                 // начинается с первого живого слова, а более раннее — по
                 // просьбе. Иначе подписавшийся оплачивал бы год чужой
@@ -530,7 +555,9 @@ fun ChatScreen(
                             contactAvatars = contactAvatars,
                             repliedMessages = repliedMessages,
                             authorName = ::authorName,
-                            waitingNotice = notices.waiting,
+                            // У контакта текст выбран ядром по его раскладке
+                            // («его нет в сети» или «рядом, но не дозвониться»).
+                            waitingNotice = contact?.reachability?.waitingNotice?.takeIf { it.isNotBlank() } ?: notices.waiting,
                             notInTheChannelNotice = viewModel.channelNotices.messageNotInTheChannel,
                             onJump = ::jumpTo,
                             onSaved = { path ->

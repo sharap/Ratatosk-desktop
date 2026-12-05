@@ -28,6 +28,9 @@ interface ContactsApi {
     val userName: StateFlow<String?>
     val myAvatar: StateFlow<ByteArray?>
     val myContactUri: StateFlow<String?>
+    /** «Он нас не слышит» по чатам (hex `chatId`) — текст ядра, пока человек не закрыл. */
+    val notHeard: StateFlow<Map<String, String>>
+    fun dismissNotHeard(chatId: ByteArray)
     fun refreshContacts()
     fun addContact(uri: String, metInPerson: Boolean)
     fun addSharedContact(msgId: ByteArray)
@@ -190,6 +193,14 @@ class ContactsModel(session: SessionContext) : FeatureModel(session), ContactsAp
         session.io("Failed to set avatar") { it.setMyAvatar(bytes) }
     }
 
+    private val _notHeard = MutableStateFlow<Map<String, String>>(emptyMap())
+    override val notHeard = _notHeard.asStateFlow()
+
+    override fun dismissNotHeard(chatId: ByteArray) {
+        val hex = chatId.toHexString()
+        _notHeard.update { it - hex }
+    }
+
     private fun chatIdOf(peerIk: ByteArray): ByteArray? =
         _contacts.value.find { it.peerIk.contentEquals(peerIk) }?.chatId
 
@@ -234,12 +245,19 @@ class ContactsModel(session: SessionContext) : FeatureModel(session), ContactsAp
                 if (chatId != null) peerIkHexOf(chatId)?.let { avatarRequests.remove(it) }
                 session.io { it.requestAvatar(chatId) }
             }
+            // Ядро говорит это раз и замолкает, поэтому держим до закрытия
+            // человеком, а не до следующего события.
+            is AppEvent.PeerCannotHearUs -> {
+                val hex = event.chatId.toHexString()
+                _notHeard.update { it + (hex to event.notice) }
+            }
             else -> {}
         }
     }
 
     override fun reset() {
         _contacts.value = emptyList()
+        _notHeard.value = emptyMap()
         _fingerprint.value = null
         _myAvatar.value = null
         _contactAvatars.value = emptyMap()

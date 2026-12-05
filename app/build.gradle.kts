@@ -23,11 +23,23 @@ val appVersion = "0.1.1"
 // ниже, так что руками ничего не копируется, а в `src/` сгенерированного нет.
 //
 // Признаки ядра — `ratatosk.features` в gradle.properties (или -P...).
-// Путь к ядру — `ratatosk.core.dir`, по умолчанию соседний каталог.
+//
+// Ядро закреплено: `ratatosk.core.tag` и `ratatosk.core.commit` в
+// gradle.properties называют выпуск, с которым этот клиент проверен, и
+// сборка ядра сверяет с ним HEAD каталога ядра. Рабочее дерево ядра правится
+// параллельно и может в любой момент не собраться или сменить привязки —
+// поэтому по умолчанию берётся не оно, а отдельная копия на теге,
+// `../ratatosk-core-<тег>` (её заводит и передвигает tools/pin-core.sh).
+//
+// Собрать с другим ядром (например, с рабочим, проверяя его новую версию):
+//   -Pratatosk.core.dir=../ratatosk-core -Pratatosk.core.unpinned=true
 
+val coreTag: String = providers.gradleProperty("ratatosk.core.tag").get()
+val coreCommit: String = providers.gradleProperty("ratatosk.core.commit").get()
+val coreUnpinned: Boolean = providers.gradleProperty("ratatosk.core.unpinned").map { it.toBoolean() }.getOrElse(false)
 val coreDir: File = providers.gradleProperty("ratatosk.core.dir")
     .map { rootDir.resolve(it) }
-    .getOrElse(rootDir.resolve("../ratatosk-core"))
+    .getOrElse(rootDir.resolve("../ratatosk-core-$coreTag"))
 val coreFeatures: String = providers.gradleProperty("ratatosk.features").getOrElse("")
 
 fun Exec.configureCoreBuild(outDir: Provider<Directory>, target: String?, bluetooth: Boolean = true) {
@@ -42,6 +54,38 @@ fun Exec.configureCoreBuild(outDir: Provider<Directory>, target: String?, blueto
     if (target != null) args += listOf("--target", target)
     if (!bluetooth) args += "--no-bt"
     commandLine(args)
+
+    if (!coreUnpinned) {
+        val dir = coreDir
+        val tag = coreTag
+        val commit = coreCommit
+        // Проверка прямо в лямбде, а не функцией скрипта: ссылку на скрипт
+        // конфигурационный кэш не сериализует.
+        doFirst {
+            fun git(vararg args: String): String? {
+                val process = ProcessBuilder(listOf("git", "-C", dir.absolutePath) + args)
+                    .redirectErrorStream(true).start()
+                val out = process.inputStream.bufferedReader().readText().trim()
+                return if (process.waitFor() == 0) out else null
+            }
+            val how = "Завести копию на теге: tools/pin-core.sh $tag. Собрать с другим ядром нарочно: " +
+                "-Pratatosk.core.dir=<каталог> -Pratatosk.core.unpinned=true"
+            val head = git("rev-parse", "HEAD")
+                ?: throw GradleException("Нет ядра в $dir (или это не git-клон). $how")
+            if (head != commit) {
+                throw GradleException(
+                    "Ядро в $dir стоит на ${head.take(12)}, а клиент закреплён на $tag (${commit.take(12)}). $how"
+                )
+            }
+            // Правки в отслеживаемых файлах — это уже не тот выпуск.
+            // Неотслеживаемое (target/, заметки редактора) не в счёт.
+            val dirty = git("status", "--porcelain", "--untracked-files=no").orEmpty()
+            if (dirty.isNotEmpty()) {
+                throw GradleException("В ядре $dir есть правки поверх $tag:\n$dirty\n$how")
+            }
+        }
+    }
+    inputs.property("coreCommit", if (coreUnpinned) "unpinned" else coreCommit)
 
     inputs.dir(coreDir.resolve("crates")).withPropertyName("crates")
     inputs.file(coreDir.resolve("Cargo.toml")).withPropertyName("cargoToml")

@@ -26,7 +26,7 @@ class ChatViewTest {
     private val alice = FfiContact(
         peerIk = aliceIk, chatId = aliceIk.copyOf(16), fingerprint = "", displayName = "Alice", localName = "Алиса",
         verified = false, seenOnLan = false, seenOnBt = false, hasAvatar = false, onion = null, chatmail = null,
-        cardVersion = 0UL, addedMs = 0UL, reachability = FfiReachability(emptyList(), null, null),
+        cardVersion = 0UL, addedMs = 0UL, reachability = FfiReachability(emptyList(), null, null, ""),
         directChannel = null, anomalies = FfiAnomalies(0UL, 0UL, 0UL, 0UL, 0UL), ygg = null, nostrRelays = emptyList(),
     )
 

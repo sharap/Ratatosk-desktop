@@ -104,6 +104,13 @@ class SessionContext(
     internal fun errorText(e: Throwable): String = when {
         e is org.ratatosk.core.RatatoskException.Channel ->
             org.ratatosk.core.channelRefusalText(e.reason)
+        // Отказы походов за перечнями: у каждого свои слова ядра.
+        e is org.ratatosk.core.RatatoskException.MailServerList ->
+            org.ratatosk.core.mailServerListRefusalText(e.reason)
+        e is org.ratatosk.core.RatatoskException.RelayList ->
+            org.ratatosk.core.relayListRefusalText(e.reason)
+        e is org.ratatosk.core.RatatoskException.PeerList ->
+            org.ratatosk.core.peerListRefusalText(e.reason)
         !e.message.isNullOrBlank() -> e.message!!
         else -> Strings.CORE_CALL_FAILED
     }

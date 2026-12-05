@@ -32,7 +32,9 @@ internal fun mapCompanionChat(chat: FfiCompanionChat): FfiContact {
         chatmail = null,
         cardVersion = 0UL,
         addedMs = 0UL,
-        reachability = FfiReachability(emptyList(), null, null),
+        // Раскладки по ступеням компаньон не видит — она у телефона, — и текст
+        // о ждущем сообщении остаётся общим, без выбора по ступени (§14).
+        reachability = FfiReachability(emptyList(), null, null, org.ratatosk.core.waitingNotice()),
         directChannel = null,
         anomalies = FfiAnomalies(0UL, 0UL, 0UL, 0UL, 0UL),
         ygg = null,

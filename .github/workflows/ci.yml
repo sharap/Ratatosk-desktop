@@ -17,12 +17,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # Ядро — соседним каталогом, как в README. Здесь «рядом» значит
-      # внутри рабочего каталога, поэтому путь называем свойством.
+      # Ядро — тот выпуск, на котором клиент закреплён (gradle.properties);
+      # сборка сама сверит коммит с ratatosk.core.commit. Лежит оно
+      # внутри рабочего каталога, а не рядом, поэтому путь называем свойством.
+      - name: закреплённый выпуск ядра
+        id: core
+        run: echo "tag=$(sed -n 's/^ratatosk\.core\.tag=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
+
       - name: ядро
         uses: actions/checkout@v5
         with:
           repository: sharap/ratatosk-core
+          ref: ${{ steps.core.outputs.tag }}
           path: ratatosk-core
 
       # Две версии нарочно: 25 просит демон Gradle

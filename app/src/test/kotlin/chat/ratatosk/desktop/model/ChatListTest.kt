@@ -16,7 +16,7 @@ class ChatListTest {
     private fun contact(id: Int, name: String) = FfiContact(
         peerIk = ByteArray(32) { id.toByte() }, chatId = ByteArray(16) { id.toByte() }, fingerprint = "", displayName = name,
         localName = null, verified = false, seenOnLan = false, seenOnBt = false, hasAvatar = false, onion = null,
-        chatmail = null, cardVersion = 0UL, addedMs = 0UL, reachability = FfiReachability(emptyList(), null, null),
+        chatmail = null, cardVersion = 0UL, addedMs = 0UL, reachability = FfiReachability(emptyList(), null, null, ""),
         directChannel = null, anomalies = FfiAnomalies(0UL, 0UL, 0UL, 0UL, 0UL), ygg = null, nostrRelays = emptyList(),
     )
 

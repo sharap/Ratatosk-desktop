@@ -54,6 +54,22 @@ class ModelsWithFakeBackendTest {
     }
 
     @Test
+    fun notHeardStaysUntilDismissedAndClearsOnReset() {
+        val contacts = ContactsModel(session)
+        contacts.onEvent(AppEvent.PeerCannotHearUs(chatA, "не слышит"))
+        assertEquals("не слышит", contacts.notHeard.value[chatA.toHexString()])
+        // Другие события плашку не снимают: ядро повторять не станет.
+        contacts.onEvent(AppEvent.ChatsChanged)
+        assertEquals("не слышит", contacts.notHeard.value[chatA.toHexString()])
+        contacts.dismissNotHeard(chatA)
+        assertNull(contacts.notHeard.value[chatA.toHexString()])
+
+        contacts.onEvent(AppEvent.PeerCannotHearUs(chatA, "снова"))
+        contacts.reset()
+        assertTrue(contacts.notHeard.value.isEmpty())
+    }
+
+    @Test
     fun companionSendReachesBackend() {
         val chats = ChatsModel(session)
         chats.sendText(chatA, "привет")
@@ -399,7 +415,7 @@ class ModelsWithFakeBackendTest {
         fun contact(chatId: ByteArray, peerIk: ByteArray) = FfiContact(
             peerIk = peerIk, chatId = chatId, fingerprint = "", displayName = "A", localName = null,
             verified = false, seenOnLan = false, seenOnBt = false, hasAvatar = false, onion = null, chatmail = null,
-            cardVersion = 0UL, addedMs = 0UL, reachability = FfiReachability(emptyList(), null, null),
+            cardVersion = 0UL, addedMs = 0UL, reachability = FfiReachability(emptyList(), null, null, ""),
             directChannel = null, anomalies = FfiAnomalies(0UL, 0UL, 0UL, 0UL, 0UL), ygg = null, nostrRelays = emptyList(),
         )
 

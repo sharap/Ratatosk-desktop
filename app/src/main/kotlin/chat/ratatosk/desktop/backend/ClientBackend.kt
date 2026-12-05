@@ -116,6 +116,11 @@ class ClientBackend(val client: RatatoskClient) : Backend {
             is FfiEvent.PairingReady -> emit(AppEvent.PairingReady(event.deviceId, event.uri))
             is FfiEvent.PairingRevoked -> emit(AppEvent.PairingRevoked(event.deviceId))
             is FfiEvent.DeviceLink -> emit(AppEvent.DeviceLink(event.deviceId, event.connected))
+            is FfiEvent.PeerCannotHearUs -> {
+                val chatId = runCatching { client.chatIdFor(event.peerIk) }.getOrNull()
+                if (chatId != null) emit(AppEvent.PeerCannotHearUs(chatId, event.notice))
+                else Log.w(TAG, "PeerCannotHearUs: no chat for peer")
+            }
             else -> {}
         }
     }

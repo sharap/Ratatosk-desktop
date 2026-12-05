@@ -112,6 +112,7 @@ fun ContactDetailsScreen(
     val contact = remember(contacts, chatId) {
         contacts.find { it.chatId.contentEquals(chatId) }
     }
+    val notHeard by viewModel.notHeard.collectAsState()
     
     var showEditNameDialog by remember { mutableStateOf(false) }
     var showRevokeDialog by remember { mutableStateOf(false) }
@@ -402,6 +403,10 @@ fun ContactDetailsScreen(
                                     StatusChip(Strings.STATUS_READY, rung.ready)
                                     Spacer(modifier = Modifier.width(4.dp))
                                     StatusChip(Strings.STATUS_ADDRESSABLE, rung.addressable)
+                                    if (rung.awaitsTheirDial) {
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        StatusChip(Strings.STATUS_AWAITS_THEIR_DIAL, true)
+                                    }
                                 }
                             }
                             Spacer(modifier = Modifier.height(4.dp))
@@ -418,6 +423,22 @@ fun ContactDetailsScreen(
                                 text = Strings.RISING.format(rising.name),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        // Ехать сейчас некуда: что это значит для ждущего
+                        // сообщения, ядро говорит само (§14).
+                        if (contact.reachability.route == null && contact.reachability.waitingNotice.isNotBlank()) {
+                            Text(
+                                text = contact.reachability.waitingNotice,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        notHeard[chatId.toHexString()]?.let { notice ->
+                            Text(
+                                text = notice,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
                             )
                         }
                         contact.directChannel?.let { direct ->

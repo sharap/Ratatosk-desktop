@@ -136,4 +136,11 @@ sealed interface AppEvent {
     data class MailAccountReady(val address: String) : AppEvent
     data class MailAccountFailed(val reason: String) : AppEvent
     data class MailLoginFailed(val reason: String) : AppEvent
+
+    /**
+     * Собеседник здоровается впустую: наши ответы до него не доходят (ядро 0.4.3).
+     * Сломан его приём, и с этой стороны не чинится. Ядро присылает это один
+     * раз, пока счёт не начнётся заново; [notice] — готовый текст (§14).
+     */
+    data class PeerCannotHearUs(val chatId: ByteArray, val notice: String) : AppEvent
 }

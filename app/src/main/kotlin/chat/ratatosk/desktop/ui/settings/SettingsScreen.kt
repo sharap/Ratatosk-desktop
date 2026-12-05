@@ -292,7 +292,9 @@ fun SettingsScreen(
             onRegister = { url, vTor ->
                 viewModel.createMailAccount(url, vTor)
                 showMailSetup = false
-            }
+            },
+            serverSourceNotice = viewModel.mailServerSourceNotice,
+            fetchServers = viewModel::fetchMailServers,
         )
     }
 
@@ -747,7 +749,10 @@ fun MailSetupDialog(
     error: String?,
     onDismiss: () -> Unit,
     onConfigure: (address: String, password: String, imapHost: String, iPort: Int, sHost: String, sPort: Int, viaTor: Boolean) -> Unit,
-    onRegister: (url: String, viaTor: Boolean) -> Unit
+    onRegister: (url: String, viaTor: Boolean) -> Unit,
+    /** Цена похода за перечнем (ядро); пусто — поход недоступен. */
+    serverSourceNotice: String = "",
+    fetchServers: (suspend () -> Result<List<org.ratatosk.core.FfiMailServer>>)? = null,
 ) {
     // Ящик есть — правим его, а не заводим новый.
     var isRegisterMode by remember(account) { mutableStateOf(account == null) }
@@ -763,6 +768,12 @@ fun MailSetupDialog(
     var smtpPort by remember(account) { mutableStateOf(account?.smtpPort?.toString() ?: "465") }
 
     var registerUrl by remember { mutableStateOf("") }
+    // Перечень chatmail-серверов: приносится только по нажатию — источник
+    // увидит, что с этого адреса ищут сервер, и сказать это надо до.
+    var servers by remember { mutableStateOf<List<org.ratatosk.core.FfiMailServer>?>(null) }
+    var serversError by remember { mutableStateOf<String?>(null) }
+    var serversLoading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var viaTor by remember(account) { mutableStateOf(account?.viaTor ?: torEnabled) }
 
     val imapOk = imapPort.toIntOrNull()?.let { it in 1..65535 } == true
@@ -794,6 +805,57 @@ fun MailSetupDialog(
                         label = { Text(Strings.MAIL_SERVER_URL) },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (fetchServers != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        if (serverSourceNotice.isNotBlank()) {
+                            Text(serverSourceNotice, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        }
+                        val list = servers
+                        if (list == null) {
+                            OutlinedButton(
+                                enabled = !serversLoading,
+                                onClick = {
+                                    serversLoading = true
+                                    serversError = null
+                                    scope.launch {
+                                        fetchServers()
+                                            .onSuccess { servers = it }
+                                            .onFailure { serversError = it.message }
+                                        serversLoading = false
+                                    }
+                                }
+                            ) {
+                                if (serversLoading) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Text(Strings.MAIL_SERVERS_FETCH)
+                            }
+                        } else {
+                            Text(Strings.MAIL_SERVERS_UNCHECKED, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                            list.forEach { server ->
+                                val selected = registerUrl.trim() == server.accountUrl
+                                Row(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .clickable { registerUrl = server.accountUrl }
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(selected = selected, onClick = { registerUrl = server.accountUrl })
+                                    Column {
+                                        Text(server.host, style = MaterialTheme.typography.bodyMedium)
+                                        // Чужой текст из перечня — простым текстом, как есть.
+                                        if (server.note.isNotBlank()) {
+                                            Text(server.note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        serversError?.let {
+                            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
                 } else {
                     OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text(Strings.MAIL_ADDRESS) }, modifier = Modifier.fillMaxWidth())
                     SecretTextField(value = password, onValueChange = { password = it }, label = Strings.MAIL_PASSWORD, modifier = Modifier.fillMaxWidth())

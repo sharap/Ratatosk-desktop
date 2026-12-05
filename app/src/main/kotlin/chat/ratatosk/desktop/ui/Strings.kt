@@ -426,6 +426,11 @@ object Strings {
     val MAIL_REGISTER = tr("Завести новый ящик", "Create a new mailbox")
     val MAIL_REGISTER_DESC = tr("Автоматическая регистрация на chatmail сервере", "Automatic registration on a chatmail server")
     val MAIL_SERVER_URL = tr("URL сервера", "Server URL")
+    val MAIL_SERVERS_FETCH = tr("Показать перечень серверов", "Show server list")
+    val MAIL_SERVERS_UNCHECKED = tr(
+        "Серверы никем не проверены: заведёт ли сервер ящик, покажет сама регистрация. Описания — слова составителей перечня.",
+        "Nobody has checked these servers: registration itself will show whether one works. Descriptions are the list authors' words."
+    )
     val MAIL_DELETE = tr("Удалить почтовый аккаунт", "Delete mail account")
     val MAIL_DELETE_CONFIRM = tr("Вы уверены, что хотите удалить настройки почты?", "Are you sure you want to delete the mail settings?")
 
@@ -441,6 +446,9 @@ object Strings {
     val STATUS_ENABLED = tr("Включен", "Enabled")
     val STATUS_READY = tr("Готов", "Ready")
     val STATUS_ADDRESSABLE = tr("Адресуем", "Addressable")
+    // Ступень годна, но первым звонит он: наш набор до него не дотягивается
+    // (ядро 0.4.3). Не беда, а ожидание — поэтому спокойным словом.
+    val STATUS_AWAITS_THEIR_DIAL = tr("Ждёт его вызова", "Awaits their call")
     val CARD_VERSION = tr("Версия карточки: %d", "Card version: %d")
     val ONION_ADDRESS = tr("Onion адрес", "Onion address")
     val CONTACT_ADDED = tr("Добавлен: %s", "Added: %s")

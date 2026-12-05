@@ -44,6 +44,16 @@ interface TransportsApi {
     fun setTransportEnabled(transport: FfiTransport, enabled: Boolean)
     fun setMailAccount(address: String, password: String, imapHost: String, imapPort: Int, smtpHost: String, smtpPort: Int, viaTor: Boolean)
     fun createMailAccount(url: String, viaTor: Boolean)
+
+    /** Чем платят за поход за перечнем chatmail-серверов — показать до нажатия. */
+    val mailServerSourceNotice: String
+
+    /**
+     * Публичный перечень chatmail-серверов (ядро 0.5.0). Это не настройка:
+     * ящик заводит [createMailAccount] по `accountUrl` выбранного человеком.
+     * До 45 секунд. Неудача — со словами ядра в `message`.
+     */
+    suspend fun fetchMailServers(): Result<List<org.ratatosk.core.FfiMailServer>>
     fun clearMailAccount()
     fun setLanEnabled(enabled: Boolean)
     /** Пересмотреть сеть: адреса собеседников могли поменяться. */
@@ -163,6 +173,24 @@ class TransportsModel(session: SessionContext) : FeatureModel(session), Transpor
             refreshTransportStatus()
         }
     }
+
+    override val mailServerSourceNotice: String by lazy {
+        runCatching { org.ratatosk.core.mailServerSourceNotice() }.getOrDefault("")
+    }
+
+    override suspend fun fetchMailServers(): Result<List<org.ratatosk.core.FfiMailServer>> =
+        withContext(Dispatchers.IO) {
+            val client = session.client
+                ?: return@withContext Result.failure(IllegalStateException(Strings.CORE_CALL_FAILED))
+            try {
+                Result.success(client.fetchMailServers())
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                chat.ratatosk.desktop.util.Log.w("TransportsModel", "fetchMailServers failed", e)
+                Result.failure(IllegalStateException(session.errorText(e)))
+            }
+        }
 
     override fun clearMailAccount() {
         session.clientIo { client ->
