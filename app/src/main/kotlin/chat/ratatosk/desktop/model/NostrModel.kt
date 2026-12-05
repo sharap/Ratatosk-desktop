@@ -40,6 +40,15 @@ interface NostrApi {
     /** Негодные адреса; если список не пуст — ничего не сохранено. */
     fun setNostrRelays(relays: List<String>): List<String>
     fun watchNostrLive(): AutoCloseable
+
+    /** Чем платят за поход за реле — показать до нажатия. */
+    val relaySourceNotice: String
+    /**
+     * Реле названных стран (коды по две буквы; пусто — где угодно), ближние
+     * к этому устройству первыми. Не настройка: выбранное уходит через
+     * [setNostrRelays].
+     */
+    suspend fun fetchNostrRelays(countries: List<String>): Result<List<org.ratatosk.core.FfiRelayCandidate>>
 }
 
 /** Ступень поверх реле nostr (0.3). */
@@ -52,6 +61,13 @@ class NostrModel(
 
     private val _nostrRelaysAlive = MutableStateFlow<List<FfiNostrRelay>?>(null)
     override val nostrRelaysAlive = _nostrRelaysAlive.asStateFlow()
+
+    override val relaySourceNotice: String by lazy {
+        runCatching { org.ratatosk.core.relaySourceNotice() }.getOrDefault("")
+    }
+
+    override suspend fun fetchNostrRelays(countries: List<String>): Result<List<org.ratatosk.core.FfiRelayCandidate>> =
+        session.clientCall { it.fetchNostrRelays(countries) }
 
     override val nostrNotices: NostrNotices by lazy {
         NostrNotices(

@@ -442,6 +442,16 @@ object Strings {
     val ACCOUNT_SWITCH_TITLE = tr("Переключение аккаунта", "Switching accounts")
     val UPLOAD_GOING = tr("Файлы уходят на телефон: %d из %d", "Sending files to the phone: %d of %d")
     val UPLOAD_PAUSED = tr("Связь с телефоном прервалась — отправка продолжится сама (%d из %d)", "Lost the phone — sending will resume by itself (%d of %d)")
+    val PICK_FROM_LIST = tr("Подобрать из публичного перечня", "Pick from a public list")
+    val YGG_PICK_NOTE = tr(
+        "Перечень пиров приносится только через Tor. Авторы сети советуют два-три близких пира разных владельцев: в списке они сгруппированы по владельцам.",
+        "The peer list is fetched over Tor only. The network's authors advise two or three nearby peers from different owners: the list groups them by owner."
+    )
+    val YGG_COUNTRY = tr("Страна", "Country")
+    val YGG_COUNTRIES_FAILED = tr("Список стран не пришёл (%s) — назовите страну сами.", "The country list didn't arrive (%s) — type the country yourself.")
+    val YGG_MULTICAST = tr("Искать соседей в локальной сети", "Find neighbours on the local network")
+    val NOSTR_COUNTRIES = tr("Страны (две буквы; пусто — где угодно)", "Countries (two letters; empty — anywhere)")
+    val NOSTR_NOTHING_FOUND = tr("Годных реле не нашлось — попробуйте другие страны или оставьте поле пустым.", "No usable relays — try other countries or leave the field empty.")
     val CHAT_NOTIFY_OFF = tr("Уведомления выключены", "Notifications off")
     val CHAT_NOTIFY_OFF_UNTIL = tr("Уведомления выключены до %s", "Notifications off until %s")
     val CHAT_NOTIFY_ON = tr("Включить уведомления", "Turn notifications on")

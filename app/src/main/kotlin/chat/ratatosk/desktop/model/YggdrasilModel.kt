@@ -23,10 +23,24 @@ class YggState(
     /** Адрес `200::/7`, выведенный ядром из ключа, — для сверки с `yggdrasilctl getSelf`. */
     val address: String?,
     val peers: List<String>,
+    /** Поиск соседей мультикастом — как выбрал человек (не «работает ли»). */
+    val multicast: Boolean = false,
+    /** Бывает ли поиск соседей здесь вообще; `false` — переключателя нет. */
+    val multicastSupported: Boolean = false,
 )
 
 /** Тексты, которые окно обязано показать до переключения (0.2). */
-class YggNotices(val warning: String, val nodeNotice: String, val nodeStopNotice: String)
+class YggNotices(
+    val warning: String,
+    val nodeNotice: String,
+    val nodeStopNotice: String,
+    /** До включения поиска соседей: сосед становится пиром и видит пакеты. */
+    val multicast: String = "",
+    /** Рядом с включённым поиском, когда включена и локальная сеть: вместе не работают. */
+    val multicastNeedsLanOff: String = "",
+    /** Вместо переключателя, когда поиска здесь нет. */
+    val multicastUnsupported: String = "",
+)
 
 interface YggdrasilApi {
     /** `null` — не прочитано или режим компаньона (меша у второго экрана нет). */
@@ -44,6 +58,18 @@ interface YggdrasilApi {
     suspend fun fetchYggKeyFromDaemon(): Result<String>
     /** Держит опрос живых пиров, пока не закрыт. */
     fun watchYggLive(): AutoCloseable
+    fun setYggMulticast(on: Boolean)
+
+    /** Области публичного списка пиров (имена каталогов, не узлы). */
+    suspend fun yggPeerRegions(): Result<List<String>>
+    /** Страны области — удобство: отказ (предел запросов) не мешает назвать страну самому. */
+    suspend fun yggPeerCountries(region: String): Result<List<String>>
+    /**
+     * Публичные пиры страны — только через Tor. Не настройка: выбранное
+     * человеком уходит через [setYggPeers]. Порядок — как в источнике
+     * (сгруппированы по владельцам).
+     */
+    suspend fun fetchYggPeers(region: String, country: String): Result<List<String>>
 }
 
 /**
@@ -66,6 +92,9 @@ class YggdrasilModel(
             warning = runCatching { yggWarning() }.getOrDefault(""),
             nodeNotice = runCatching { yggNodeNotice() }.getOrDefault(""),
             nodeStopNotice = runCatching { yggNodeStopNotice() }.getOrDefault(""),
+            multicast = runCatching { org.ratatosk.core.yggMulticastNotice() }.getOrDefault(""),
+            multicastNeedsLanOff = runCatching { org.ratatosk.core.yggMulticastNeedsLanOff() }.getOrDefault(""),
+            multicastUnsupported = runCatching { org.ratatosk.core.yggMulticastUnsupported() }.getOrDefault(""),
         )
     }
 
@@ -82,6 +111,8 @@ class YggdrasilModel(
                 keyHex = key?.toHexString(),
                 address = key?.let { runCatching { yggAddress(it) }.getOrNull() },
                 peers = client.yggPeers(),
+                multicast = runCatching { client.yggMulticast() }.getOrDefault(false),
+                multicastSupported = runCatching { client.yggMulticastSupported() }.getOrDefault(false),
             )
             withContext(Dispatchers.Main) { _yggState.value = state }
         }
@@ -136,6 +167,20 @@ class YggdrasilModel(
     }
 
     override fun watchYggLive(): AutoCloseable = poller.watch()
+
+    override fun setYggMulticast(on: Boolean) {
+        session.clientIo("Failed to set Yggdrasil multicast") { client ->
+            client.setYggMulticast(on)
+            client.networkChanged()
+            refresh()
+        }
+    }
+
+    override suspend fun yggPeerRegions(): Result<List<String>> = session.clientCall { it.yggPeerRegions() }
+    override suspend fun yggPeerCountries(region: String): Result<List<String>> =
+        session.clientCall { it.yggPeerCountries(region) }
+    override suspend fun fetchYggPeers(region: String, country: String): Result<List<String>> =
+        session.clientCall { it.fetchYggPeers(region, country) }
 
     override fun reset() {
         poller.stop()

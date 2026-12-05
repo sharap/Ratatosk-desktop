@@ -179,18 +179,7 @@ class TransportsModel(session: SessionContext) : FeatureModel(session), Transpor
     }
 
     override suspend fun fetchMailServers(): Result<List<org.ratatosk.core.FfiMailServer>> =
-        withContext(Dispatchers.IO) {
-            val client = session.client
-                ?: return@withContext Result.failure(IllegalStateException(Strings.CORE_CALL_FAILED))
-            try {
-                Result.success(client.fetchMailServers())
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                chat.ratatosk.desktop.util.Log.w("TransportsModel", "fetchMailServers failed", e)
-                Result.failure(IllegalStateException(session.errorText(e)))
-            }
-        }
+        session.clientCall { it.fetchMailServers() }
 
     override fun clearMailAccount() {
         session.clientIo { client ->

@@ -104,6 +104,23 @@ class SessionContext(
         io(logLabel) { b -> (b as? ClientBackend)?.let { block(it.client) } }
 
     /**
+     * Вызов полного клиента с ответом — для походов, которые ждёт экран
+     * (перечни серверов, реле, пиров). Неудача — со словами ядра в `message`.
+     */
+    internal suspend fun <T> clientCall(block: (RatatoskClient) -> T): Result<T> =
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            val c = client ?: return@withContext Result.failure(IllegalStateException(Strings.CORE_CALL_FAILED))
+            try {
+                Result.success(block(c))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Session", "client call failed", e)
+                Result.failure(IllegalStateException(errorText(e)))
+            }
+        }
+
+    /**
      * Слова к ошибке ядра.
      *
      * У отказа канала свой текст — и только он: `RatatoskException.Channel`

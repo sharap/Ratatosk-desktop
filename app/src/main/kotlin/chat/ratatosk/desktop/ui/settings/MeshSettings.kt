@@ -1,6 +1,8 @@
 package chat.ratatosk.desktop.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -42,6 +44,7 @@ fun YggdrasilSection(viewModel: RatatoskViewModel) {
     var pendingMode by remember { mutableStateOf<FfiYggMode?>(null) }
     var showKeyDialog by remember { mutableStateOf(false) }
     var showPeersDialog by remember { mutableStateOf(false) }
+    var confirmMulticast by remember { mutableStateOf(false) }
 
     val current = state ?: return
     val mode = current.mode
@@ -123,6 +126,30 @@ fun YggdrasilSection(viewModel: RatatoskViewModel) {
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = { showPeersDialog = true }) { Text(Strings.YGG_EDIT_PEERS) }
+
+                // Поиск соседей мультикастом: выбора может не быть вовсе —
+                // тогда вместо переключателя слова ядра почему.
+                Spacer(Modifier.height(8.dp))
+                if (!current.multicastSupported) {
+                    if (notices.multicastUnsupported.isNotBlank()) {
+                        Text(notices.multicastUnsupported, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    }
+                } else {
+                    val lanOn by viewModel.lanEnabled.collectAsState()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(Strings.YGG_MULTICAST, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = current.multicast,
+                            onCheckedChange = { on ->
+                                if (on && notices.multicast.isNotBlank()) confirmMulticast = true
+                                else viewModel.setYggMulticast(on)
+                            }
+                        )
+                    }
+                    if (current.multicast && lanOn && notices.multicastNeedsLanOff.isNotBlank()) {
+                        Text(notices.multicastNeedsLanOff, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
         }
     }
@@ -136,6 +163,19 @@ fun YggdrasilSection(viewModel: RatatoskViewModel) {
             onConfirm = {
                 viewModel.setYggMode(target)
                 pendingMode = null
+            }
+        )
+    }
+
+    if (confirmMulticast) {
+        ConfirmTexts(
+            title = Strings.YGG_MULTICAST,
+            texts = listOf(notices.multicast),
+            confirmLabel = Strings.ENABLE,
+            onDismiss = { confirmMulticast = false },
+            onConfirm = {
+                viewModel.setYggMulticast(true)
+                confirmMulticast = false
             }
         )
     }
@@ -158,7 +198,8 @@ fun YggdrasilSection(viewModel: RatatoskViewModel) {
                 val invalid = viewModel.setYggPeers(lines)
                 if (invalid.isEmpty()) showPeersDialog = false
                 invalid
-            }
+            },
+            picker = { add -> YggPeerPicker(viewModel, add) }
         )
     }
 }
@@ -359,7 +400,8 @@ fun NostrSection(viewModel: RatatoskViewModel) {
                 val invalid = viewModel.setNostrRelays(lines)
                 if (invalid.isEmpty()) showRelaysDialog = false
                 invalid
-            }
+            },
+            picker = { add -> NostrRelayPicker(viewModel, add) }
         )
     }
 }
@@ -421,6 +463,8 @@ private fun ListEditDialog(
     initial: List<String>,
     onDismiss: () -> Unit,
     onSave: (List<String>) -> List<String>,
+    /** Подбор из публичного перечня: выбранное дописывается строкой в поле. */
+    picker: (@Composable (add: (String) -> Unit) -> Unit)? = null,
 ) {
     var text by remember { mutableStateOf(initial.joinToString("\n")) }
     var invalid by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -443,6 +487,11 @@ private fun ListEditDialog(
                     } else null,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp)
                 )
+                picker?.invoke { line ->
+                    val lines = TransportInput.splitLines(text)
+                    if (line !in lines) text = (lines + line).joinToString("\n")
+                    invalid = emptyList()
+                }
             }
         },
         confirmButton = {
@@ -572,5 +621,158 @@ fun DiagnosticsSection(viewModel: RatatoskViewModel) {
         if (file.exists()) {
             TextButton(onClick = { chat.ratatosk.desktop.util.FileUtils.openDirectory(file) }) { Text(Strings.CORE_LOG_SHOW) }
         }
+    }
+}
+
+// --- Подбор из публичных перечней ---------------------------------------
+//
+// Перечни приносятся только по нажатию и ничего не настраивают: найденное
+// дописывается в поле, а сохраняет человек. Выбирать за него нельзя — пир
+// и реле видят, кто с кем переписывается.
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun YggPeerPicker(viewModel: RatatoskViewModel, add: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var regions by remember { mutableStateOf<List<String>?>(null) }
+    var region by remember { mutableStateOf<String?>(null) }
+    var countries by remember { mutableStateOf<List<String>?>(null) }
+    var countriesError by remember { mutableStateOf<String?>(null) }
+    var country by remember { mutableStateOf("") }
+    var peers by remember { mutableStateOf<List<String>?>(null) }
+
+    fun run(block: suspend () -> Unit) {
+        busy = true
+        error = null
+        scope.launch { block(); busy = false }
+    }
+
+    if (!open) {
+        TextButton(onClick = {
+            open = true
+            run { viewModel.yggPeerRegions().onSuccess { regions = it }.onFailure { error = it.message } }
+        }) { Text(Strings.PICK_FROM_LIST) }
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(Strings.YGG_PICK_NOTE, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        regions?.let { list ->
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                list.forEach { r ->
+                    FilterChip(
+                        selected = region == r,
+                        onClick = {
+                            region = r
+                            countries = null
+                            countriesError = null
+                            peers = null
+                            run {
+                                // Страны — удобство: отказ (предел запросов) не мешает назвать страну самому.
+                                viewModel.yggPeerCountries(r).onSuccess { countries = it }.onFailure { countriesError = it.message }
+                            }
+                        },
+                        label = { Text(r) },
+                    )
+                }
+            }
+        }
+        val r = region
+        if (r != null) {
+            countries?.let { list ->
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    list.forEach { c ->
+                        FilterChip(selected = country == c, onClick = { country = c }, label = { Text(c) })
+                    }
+                }
+            }
+            countriesError?.let {
+                Text(Strings.YGG_COUNTRIES_FAILED.format(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = country,
+                    onValueChange = { country = it.trim() },
+                    label = { Text(Strings.YGG_COUNTRY) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    enabled = !busy && country.isNotBlank(),
+                    onClick = { run { viewModel.fetchYggPeers(r, country).onSuccess { peers = it }.onFailure { error = it.message } } }
+                ) { Text(Strings.FIND) }
+            }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        error?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
+        peers?.let { list ->
+            if (list.isEmpty()) Text(Strings.NOTHING_FOUND, style = MaterialTheme.typography.labelSmall)
+            Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                list.forEach { uri -> PickRow(uri, null) { add(uri) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NostrRelayPicker(viewModel: RatatoskViewModel, add: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var countries by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf<List<org.ratatosk.core.FfiRelayCandidate>?>(null) }
+
+    if (!open) {
+        TextButton(onClick = { open = true }) { Text(Strings.PICK_FROM_LIST) }
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val notice = viewModel.relaySourceNotice
+        if (notice.isNotBlank()) Text(notice, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = countries,
+                onValueChange = { countries = it.uppercase() },
+                label = { Text(Strings.NOSTR_COUNTRIES) },
+                placeholder = { Text("DE, NL") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(
+                enabled = !busy,
+                onClick = {
+                    busy = true
+                    error = null
+                    // Пусто — «где угодно»: страна без годных реле — обычное дело.
+                    val codes = countries.split(',', ' ', ';').map { it.trim() }.filter { it.length == 2 && it.all(Char::isLetter) }
+                    scope.launch {
+                        viewModel.fetchNostrRelays(codes).onSuccess { found = it }.onFailure { error = it.message }
+                        busy = false
+                    }
+                }
+            ) { Text(Strings.FIND) }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        error?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
+        found?.let { list ->
+            if (list.isEmpty()) Text(Strings.NOSTR_NOTHING_FOUND, style = MaterialTheme.typography.labelSmall)
+            Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                list.forEach { c -> PickRow(c.url, c.rttMs?.let { Strings.YGG_LATENCY.format(it.toDouble()) }) { add(c.url) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickRow(value: String, note: String?, onAdd: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(value, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        note?.let { Text(" · $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline) }
+        TextButton(onClick = onAdd) { Text(Strings.ADD) }
     }
 }
