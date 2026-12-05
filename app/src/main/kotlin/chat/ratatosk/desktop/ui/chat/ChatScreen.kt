@@ -455,6 +455,7 @@ fun ChatScreen(
                 group?.channel?.let {
                     val pulling by viewModel.historyPulling.collectAsState()
                     val ended by viewModel.historyEnded.collectAsState()
+                    val historyNoneNotice = remember { runCatching { org.ratatosk.core.channelHistoryNoneNotice() }.getOrDefault("") }
                     val hex = chatId.toHexString()
                     Surface(tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
                         Row(
@@ -476,6 +477,20 @@ fun ChatScreen(
                                     )
                                     TextButton(onClick = { viewModel.pullOlderHistory(chatId) }) {
                                         Text(Strings.RETRY)
+                                    }
+                                }
+                                // Владелец не даёт новичкам истории — сказать
+                                // словами ядра, иначе пустая лента давнего
+                                // канала выглядит поломкой (§15).
+                                !it.mine && !it.historyAll && historyNoneNotice.isNotBlank() -> {
+                                    Text(
+                                        historyNoneNotice,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.outline,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TextButton(onClick = { viewModel.pullOlderHistory(chatId) }) {
+                                        Text(Strings.CHANNEL_HISTORY_PULL)
                                     }
                                 }
                                 else -> {

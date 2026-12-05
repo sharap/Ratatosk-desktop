@@ -37,6 +37,11 @@ fun AccountSelectionScreen(viewModel: RatatoskViewModel) {
     val scope = rememberCoroutineScope()
 
     var confirmDelete by remember { mutableStateOf<FfiAccount?>(null) }
+    // Тексты ядра — до действия (§12, §15): после будет поздно.
+    var confirmSecond by remember { mutableStateOf(false) }
+    var confirmSwitch by remember { mutableStateOf<FfiAccount?>(null) }
+    val previousAccountId by viewModel.previousAccountId.collectAsState()
+    val hasLocal = accounts.any { it is AccountItem.Local }
     var hiddenError by remember { mutableStateOf<String?>(null) }
 
     // На узком экране (телефон) три действия в заголовок не помещаются —
@@ -84,7 +89,9 @@ fun AccountSelectionScreen(viewModel: RatatoskViewModel) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(elevation = fabElevation(), onClick = { viewModel.setCreatingNewAccount(true) }) {
+            FloatingActionButton(elevation = fabElevation(), onClick = {
+                if (hasLocal) confirmSecond = true else viewModel.setCreatingNewAccount(true)
+            }) {
                 Icon(Icons.Default.Add, contentDescription = Strings.GENERATE_IDENTITY)
             }
         }
@@ -108,7 +115,11 @@ fun AccountSelectionScreen(viewModel: RatatoskViewModel) {
                                             Icon(Icons.Default.Delete, contentDescription = Strings.ACCOUNT_DELETE, tint = MaterialTheme.colorScheme.error)
                                         }
                                     },
-                                    modifier = Modifier.clickable { viewModel.selectAccount(item.account) }
+                                    modifier = Modifier.clickable {
+                                        val prev = previousAccountId
+                                        if (prev != null && prev != item.account.id.toHexString()) confirmSwitch = item.account
+                                        else viewModel.selectAccount(item.account)
+                                    }
                                 )
                             }
                             is AccountItem.Companion -> {
@@ -156,6 +167,23 @@ fun AccountSelectionScreen(viewModel: RatatoskViewModel) {
             }
         }
     }
+    }
+
+    if (confirmSecond) {
+        NoticeConfirmDialog(
+            title = Strings.ACCOUNT_SECOND_TITLE,
+            text = remember { runCatching { org.ratatosk.core.accountSecondNotice() }.getOrDefault("") },
+            onConfirm = { confirmSecond = false; viewModel.setCreatingNewAccount(true) },
+            onDismiss = { confirmSecond = false },
+        )
+    }
+    confirmSwitch?.let { target ->
+        NoticeConfirmDialog(
+            title = Strings.ACCOUNT_SWITCH_TITLE,
+            text = remember { runCatching { org.ratatosk.core.accountSwitchNotice() }.getOrDefault("") },
+            onConfirm = { confirmSwitch = null; viewModel.selectAccount(target) },
+            onDismiss = { confirmSwitch = null },
+        )
     }
 
     if (showHiddenDialog) {
@@ -265,3 +293,19 @@ fun AccountSelectionScreen(viewModel: RatatoskViewModel) {
 }
 
 private fun ByteArray.toHexString() = joinToString("") { "%02x".format(it) }
+
+/** Текст ядра перед действием: прочитать и решить. Пустой текст — действие без вопроса. */
+@Composable
+private fun NoticeConfirmDialog(title: String, text: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    if (text.isBlank()) {
+        LaunchedEffect(Unit) { onConfirm() }
+        return
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { Button(onClick = onConfirm) { Text(Strings.CONTINUE) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(Strings.CANCEL) } },
+    )
+}

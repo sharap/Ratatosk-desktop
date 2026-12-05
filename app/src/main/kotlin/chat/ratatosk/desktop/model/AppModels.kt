@@ -1,5 +1,6 @@
 package chat.ratatosk.desktop.model
 
+import chat.ratatosk.desktop.ui.Strings
 import chat.ratatosk.desktop.backend.AppEvent
 import chat.ratatosk.desktop.backend.Backend
 import chat.ratatosk.desktop.backend.ClientBackend
@@ -97,7 +98,15 @@ class AppModels(settings: SettingsRepository, scope: CoroutineScope) : SessionLi
         when (event) {
             is AppEvent.Linked -> session._isCompanionLinked.value = true
             is AppEvent.Unlinked -> session._isCompanionLinked.value = false
-            is AppEvent.Refused -> session._error.value = event.reason
+            is AppEvent.Refused -> {
+                session._error.value = event.reason
+                session._notices.tryEmit(event.reason)
+            }
+            is AppEvent.Notice -> session._notices.tryEmit(event.text)
+            is AppEvent.WireMismatch -> session._notices.tryEmit(
+                event.theirs?.let { Strings.COMPANION_WIRE_MISMATCH.format(it.toString(), event.ours.toString()) }
+                    ?: Strings.COMPANION_WIRE_PHONE_OLDER
+            )
             else -> {}
         }
         features.forEach { model ->

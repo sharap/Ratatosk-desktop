@@ -379,6 +379,8 @@ class ChatsModel(session: SessionContext) : FeatureModel(session), ChatsApi {
             is AppEvent.FileProgress -> if (event.fraction >= 1f) {
                 chatIdWithFile(event.fileId)?.let { loadMessages(it) }
             }
+            // Строку вложения убрать — перечитать чат, где оно было.
+            is AppEvent.FileGone -> chatIdWithFile(event.fileId)?.let { loadMessages(it) }
             is AppEvent.StatusChanged -> {
                 _messageStatuses.update { it + (event.msgId.toHexString() to event.status) }
             }

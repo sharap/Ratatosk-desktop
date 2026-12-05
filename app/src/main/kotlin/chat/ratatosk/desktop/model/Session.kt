@@ -28,6 +28,13 @@ interface SessionApi {
     /** Порт и ключ этого второго экрана; `null` — полный клиент. */
     val companionEndpoint: StateFlow<CompanionEndpoint?>
     fun clearError()
+
+    /**
+     * Слова ядра, которые надо показать, где бы человек ни был: тексты §14
+     * (HonestNotice) и отказы команд. [error] читают только отдельные экраны,
+     * и без этого потока отказ в чате оставался бы невидим.
+     */
+    val notices: kotlinx.coroutines.flow.SharedFlow<String>
 }
 
 /**
@@ -43,6 +50,9 @@ class SessionContext(
 ) : SessionApi {
     internal val _error = MutableStateFlow<String?>(null)
     override val error: StateFlow<String?> = _error.asStateFlow()
+
+    internal val _notices = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 16)
+    override val notices: kotlinx.coroutines.flow.SharedFlow<String> = _notices
 
     internal val _isInitialized = MutableStateFlow(RatatoskCore.isInitialized())
     override val isInitialized: StateFlow<Boolean> = _isInitialized.asStateFlow()

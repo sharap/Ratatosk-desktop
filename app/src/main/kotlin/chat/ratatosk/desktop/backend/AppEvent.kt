@@ -143,4 +143,22 @@ sealed interface AppEvent {
      * раз, пока счёт не начнётся заново; [notice] — готовый текст (§14).
      */
     data class PeerCannotHearUs(val chatId: ByteArray, val notice: String) : AppEvent
+
+    /** Текст §14, который показывается дословно (`HonestNotice`). */
+    data class Notice(val text: String) : AppEvent
+
+    /** Вложения больше нет: от него отказались — строку убрать, сообщение остаётся. */
+    data class FileGone(val fileId: ByteArray) : AppEvent
+
+    /** Выбор об уведомлениях чата сменился (ответ ядра на setChatNotify). */
+    data class ChatNotifyChanged(val chatId: ByteArray) : AppEvent
+
+    /** Почтовый сервер назвал свои пределы — состояние экрана почты. */
+    data object MailLimitsChanged : AppEvent
+
+    /**
+     * Компаньон и телефон говорят разными версиями провода. Приходит
+     * только при расхождении; [theirs] `null` — телефон старше вопроса.
+     */
+    data class WireMismatch(val theirs: UInt?, val ours: UInt) : AppEvent
 }

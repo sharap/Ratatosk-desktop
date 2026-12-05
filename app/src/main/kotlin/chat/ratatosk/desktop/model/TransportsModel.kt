@@ -205,6 +205,7 @@ class TransportsModel(session: SessionContext) : FeatureModel(session), Transpor
 
     override fun onEvent(event: AppEvent) {
         when (event) {
+            is AppEvent.MailLimitsChanged -> refreshTransportStatus()
             is AppEvent.TorStatus -> {
                 _torStatus.value = FfiTorStatus(event.fraction, event.note, event.blocked)
                 if (event.fraction >= 1.0f && _onionAddress.value == null && !isAnnouncingTor) {

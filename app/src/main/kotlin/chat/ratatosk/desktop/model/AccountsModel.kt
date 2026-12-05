@@ -48,6 +48,12 @@ interface AccountsApi {
     /** Найденный скрытый аккаунт открывается тем же PIN — второй раз не спрашиваем. */
     fun openHidden(id: ByteArray, pin: String)
     fun logout()
+    /**
+     * Какой аккаунт был открыт в этом запуске до выхода (hex id); `null` —
+     * не было. Открыть после него другой — это переключение, и о нём ядро
+     * велит сказать до (accountSwitchNotice).
+     */
+    val previousAccountId: StateFlow<String?>
     fun selectAccount(account: FfiAccount?)
     fun setCreatingNewAccount(creating: Boolean)
     fun openCompanionPairing(pairing: SettingsRepository.CompanionPairing)
@@ -272,7 +278,11 @@ class AccountsModel(
         }
     }
 
+    private val _previousAccountId = MutableStateFlow<String?>(null)
+    override val previousAccountId: StateFlow<String?> = _previousAccountId.asStateFlow()
+
     override fun logout() {
+        session.activeAccountId.value?.let { _previousAccountId.value = it }
         lifecycle.endSession()
     }
 

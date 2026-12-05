@@ -63,6 +63,10 @@ class MessageActions(
     val onRetry: (() -> Unit)?,
 )
 
+private val QUOTE_UNAVAILABLE: String by lazy {
+    runCatching { org.ratatosk.core.quoteUnavailableNotice() }.getOrNull()?.takeIf { it.isNotBlank() } ?: Strings.MESSAGE_UNAVAILABLE
+}
+
 private val QUICK_REACTIONS = listOf("👍", "❤️", "😂", "😮", "😢", "🙏")
 private const val COLLAPSE_CHARS = 1500
 
@@ -289,7 +293,9 @@ private fun ReplyQuote(reply: FfiMessage?, author: String?, contentColor: Color,
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
             if (author != null) Text(author, style = MaterialTheme.typography.labelMedium, color = accent)
             Text(
-                text = reply?.let { MessagePreview.of(it) } ?: Strings.MESSAGE_UNAVAILABLE,
+                // Цитаты нет — слова ядра: придуманная цитата и пустая рамка
+                // одинаково врали бы о сообщении.
+                text = reply?.let { MessagePreview.of(it) } ?: QUOTE_UNAVAILABLE,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

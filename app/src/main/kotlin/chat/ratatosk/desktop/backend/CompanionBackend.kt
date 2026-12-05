@@ -159,6 +159,7 @@ class CompanionBackend(val companion: RatatoskCompanion) : Backend {
                 pendingSaves.remove(event.fileId.toHexString())
                     ?.completeExceptionally(IllegalStateException("File is no longer available"))
             }
+            is FfiCompanionEvent.Wire -> emit(AppEvent.WireMismatch(event.theirs, event.ours))
             is FfiCompanionEvent.FilesSent -> {
                 event.fileIds.forEach { emit(AppEvent.FileProgress(it, 1f)) }
                 emit(AppEvent.ChatsChanged)

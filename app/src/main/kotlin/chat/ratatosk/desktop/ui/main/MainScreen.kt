@@ -76,6 +76,15 @@ fun MainScreen(viewModel: RatatoskViewModel) {
         .onPointerEvent(PointerEventType.Press) { if (it.buttons.isBackPressed) viewModel.back() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
+    // Слова ядра — отказы команд и тексты §14 — видны, где бы человек ни был.
+    val notices = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) {
+        viewModel.notices.collect { text ->
+            notices.showSnackbar(text, withDismissAction = true, duration = SnackbarDuration.Long)
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
     BoxWithConstraints(Modifier.fillMaxSize().then(backModifier)) {
         val wide = maxWidth >= WIDE_MIN
         Row(Modifier.fillMaxSize()) {
@@ -104,6 +113,8 @@ fun MainScreen(viewModel: RatatoskViewModel) {
                 }
             }
         }
+    }
+    SnackbarHost(notices, Modifier.align(Alignment.BottomCenter))
     }
 }
 

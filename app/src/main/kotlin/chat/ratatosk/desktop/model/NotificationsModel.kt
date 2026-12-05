@@ -161,6 +161,10 @@ class NotificationsModel(
             is AppEvent.MessageArrived -> onMessage(event)
             is AppEvent.ReactionsChanged -> onReactions(event)
             is AppEvent.ChannelRequested -> onChannelRequest(event)
+            is AppEvent.ChatNotifyChanged -> session.clientIo { client ->
+                val now = runCatching { client.chatNotify(event.chatId) }.getOrNull() ?: return@clientIo
+                _chatNotify.value = _chatNotify.value + (event.chatId.toHexString() to now)
+            }
             is AppEvent.ChatsLoaded -> if (session.client != null) {
                 loadChatNotify(event.chats.map { it.chatId } + event.groups.map { it.chatId })
             }

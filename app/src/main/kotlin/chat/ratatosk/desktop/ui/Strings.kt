@@ -430,6 +430,16 @@ object Strings {
     val ATTACH_TOO_BIG = tr("Больше %s — не отправить: %s", "Larger than %s — can't be sent: %s")
     val ATTACH_TOO_MANY = tr("К сообщению — не больше %d файлов; не добавлено: %d", "At most %d files per message; not added: %d")
     val ATTACH_OVER_MAIL_LIMIT = tr("Файл больше %s почтой не уедет — только напрямую по сети.", "A file over %s won't go by mail — only directly over the network.")
+    val COMPANION_WIRE_MISMATCH = tr(
+        "Телефон говорит другой версией протокола (%s, здесь %s): что-то может не работать. Обновите приложение там, где версия старше.",
+        "The phone speaks a different protocol version (%s, here %s): some things may not work. Update the app on the side that is older."
+    )
+    val COMPANION_WIRE_PHONE_OLDER = tr(
+        "Приложение на телефоне старше этого: что-то может не работать. Обновите его на телефоне.",
+        "The app on the phone is older than this one: some things may not work. Update it on the phone."
+    )
+    val ACCOUNT_SECOND_TITLE = tr("Второй аккаунт", "A second account")
+    val ACCOUNT_SWITCH_TITLE = tr("Переключение аккаунта", "Switching accounts")
     val CHAT_NOTIFY_OFF = tr("Уведомления выключены", "Notifications off")
     val CHAT_NOTIFY_OFF_UNTIL = tr("Уведомления выключены до %s", "Notifications off until %s")
     val CHAT_NOTIFY_ON = tr("Включить уведомления", "Turn notifications on")

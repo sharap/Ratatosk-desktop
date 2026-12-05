@@ -116,6 +116,10 @@ class ClientBackend(val client: RatatoskClient) : Backend {
             is FfiEvent.PairingReady -> emit(AppEvent.PairingReady(event.deviceId, event.uri))
             is FfiEvent.PairingRevoked -> emit(AppEvent.PairingRevoked(event.deviceId))
             is FfiEvent.DeviceLink -> emit(AppEvent.DeviceLink(event.deviceId, event.connected))
+            is FfiEvent.HonestNotice -> emit(AppEvent.Notice(event.text))
+            is FfiEvent.FileGone -> emit(AppEvent.FileGone(event.fileId))
+            is FfiEvent.ChatNotifyChanged -> emit(AppEvent.ChatNotifyChanged(event.chatId))
+            is FfiEvent.MailLimits -> emit(AppEvent.MailLimitsChanged)
             is FfiEvent.PeerCannotHearUs -> {
                 val chatId = runCatching { client.chatIdFor(event.peerIk) }.getOrNull()
                 if (chatId != null) emit(AppEvent.PeerCannotHearUs(chatId, event.notice))
@@ -163,6 +167,7 @@ class ClientBackend(val client: RatatoskClient) : Backend {
                 seedsKnown = ch.seedsKnown,
                 awaitingBlocks = ch.awaitingBlocks,
                 rotationOverdue = ch.rotationOverdue,
+                historyAll = ch.historyAll,
                 signal = ch.signal,
                 waiting = ch.waiting,
             )
