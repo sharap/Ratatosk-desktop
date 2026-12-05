@@ -507,12 +507,19 @@ fun ContactDetailsScreen(
             onDismissRequest = { showEditNameDialog = false },
             title = { Text(Strings.EDIT_CONTACT_NAME) },
             text = {
+                // Предел ядра — в символах (кодовых точках), а не в char:
+                // эмодзи в Kotlin занимает два char, а у ядра — один символ.
+                val maxChars = viewModel.inputLimits.maxLocalNameChars
                 OutlinedTextField(
                     value = editNameText,
-                    onValueChange = { editNameText = it },
+                    onValueChange = { new ->
+                        editNameText = if (new.codePointCount(0, new.length) <= maxChars) new
+                        else new.substring(0, new.offsetByCodePoints(0, maxChars))
+                    },
                     label = { Text(Strings.NICKNAME) },
                     singleLine = true,
-                    placeholder = { Text(contact.displayName) }
+                    placeholder = { Text(contact.displayName) },
+                    supportingText = { Text("${editNameText.codePointCount(0, editNameText.length)} / $maxChars") }
                 )
             },
             confirmButton = {

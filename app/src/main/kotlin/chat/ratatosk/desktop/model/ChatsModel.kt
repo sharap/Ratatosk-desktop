@@ -84,6 +84,7 @@ interface ChatsApi {
     /** Отметить прочитанным до [upTo]; повторы для того же сообщения не уходят в ядро. */
     fun markReadUpTo(chatId: ByteArray, upTo: ByteArray)
     val chatNotices: ChatNotices
+    val inputLimits: InputLimits
     fun clearChat(chatId: ByteArray)
     fun deleteMessages(chatId: ByteArray, msgIds: List<ByteArray>)
     fun retractMessages(chatId: ByteArray, msgIds: List<ByteArray>)
@@ -254,6 +255,8 @@ class ChatsModel(session: SessionContext) : FeatureModel(session), ChatsApi {
         )
     }
 
+    override val inputLimits: InputLimits by lazy { InputLimits.fromCore() }
+
     override fun clearChat(chatId: ByteArray) {
         session.io("Failed to clear chat") { it.clearChat(chatId) }
     }
@@ -402,6 +405,46 @@ class ChatsModel(session: SessionContext) : FeatureModel(session), ChatsApi {
     private companion object {
         const val DEFAULT_PAGE = 100
     }
+}
+
+/**
+ * Пределы ввода — числа ядра, а не клиента: записанные здесь отдельно, они
+ * однажды разошлись бы с ядром, и человек получил бы отказ после нажатия.
+ */
+class InputLimits(
+    /** Длина текста в **байтах** UTF-8, не в символах. */
+    val maxTextBytes: Int,
+    val maxFileBytes: Long,
+    val maxFilesPerMessage: Int,
+    /** Сколько ещё уедет почтой — самой узкой из ступеней. */
+    val mailFileLimitBytes: Long,
+    /** Длина локального имени контакта в символах (кодовых точках). */
+    val maxLocalNameChars: Int,
+) {
+    fun textBytes(text: String): Int = text.toByteArray(Charsets.UTF_8).size
+
+    companion object {
+        fun fromCore(): InputLimits = InputLimits(
+            maxTextBytes = runCatching { org.ratatosk.core.maxTextBytes().toInt() }.getOrDefault(Int.MAX_VALUE),
+            maxFileBytes = runCatching { org.ratatosk.core.maxFileBytes().toLong() }.getOrDefault(Long.MAX_VALUE),
+            maxFilesPerMessage = runCatching { org.ratatosk.core.maxFilesPerMessage().toInt() }.getOrDefault(Int.MAX_VALUE),
+            mailFileLimitBytes = runCatching { org.ratatosk.core.mailFileLimitBytes().toLong() }.getOrDefault(Long.MAX_VALUE),
+            maxLocalNameChars = runCatching { org.ratatosk.core.maxLocalNameChars().toInt() }.getOrDefault(Int.MAX_VALUE),
+        )
+    }
+}
+
+/**
+ * Что из выбранных файлов прикладывать: слишком большие отсеиваются, лишние
+ * сверх [InputLimits.maxFilesPerMessage] отбрасываются. Отказ — словами.
+ */
+data class AttachmentPick(val files: List<File>, val tooBig: List<File>, val overCount: Int)
+
+fun InputLimits.pickAttachments(current: List<File>, added: List<File>): AttachmentPick {
+    val fresh = added.filter { f -> current.none { it == f } }.distinct()
+    val (fit, tooBig) = fresh.partition { it.length() <= maxFileBytes }
+    val room = (maxFilesPerMessage - current.size).coerceAtLeast(0)
+    return AttachmentPick(current + fit.take(room), tooBig, (fit.size - room).coerceAtLeast(0))
 }
 
 /** Тексты ядра, которые экран чата обязан показать до действия (FFI.md). */

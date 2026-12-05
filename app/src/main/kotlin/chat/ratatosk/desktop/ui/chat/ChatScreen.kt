@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import chat.ratatosk.desktop.model.pickAttachments
 import chat.ratatosk.desktop.model.ChatMessage
 import chat.ratatosk.desktop.model.buildChatMessages
 import chat.ratatosk.desktop.ui.RatatoskViewModel
@@ -203,8 +204,25 @@ fun ChatScreen(
             ?: Strings.CHAT_UNKNOWN_AUTHOR
     }
 
+    val limits = viewModel.inputLimits
+
+    /** Приложить файлы в пределах ядра; что не вошло — сказать сразу, а не после отправки. */
+    fun addAttachments(files: List<File>) {
+        val pick = limits.pickAttachments(attachments, files)
+        attachments = pick.files
+        val why = buildList {
+            if (pick.tooBig.isNotEmpty()) add(
+                Strings.ATTACH_TOO_BIG.format(formatFileSize(limits.maxFileBytes.toULong()), pick.tooBig.joinToString { it.name })
+            )
+            if (pick.overCount > 0) add(Strings.ATTACH_TOO_MANY.format(limits.maxFilesPerMessage, pick.overCount))
+        }
+        if (why.isNotEmpty()) scope.launch { snackbar.showSnackbar(why.joinToString("\n")) }
+    }
+
     fun send() {
         val body = text.text
+        // Кнопка и Enter уже не дают, но проверка одна на все пути.
+        if (limits.textBytes(body) > limits.maxTextBytes) return
         val edit = editing
         val reply = replyTo
         when {
@@ -244,7 +262,7 @@ fun ChatScreen(
                 val files = (transferable.getTransferData(DataFlavor.javaFileListFlavor) as? List<*>)
                     ?.filterIsInstance<File>()?.filter { it.isFile }.orEmpty()
                 if (files.isEmpty()) return false
-                attachments = (attachments + files).distinct()
+                addAttachments(files)
                 return true
             }
         }
@@ -478,8 +496,9 @@ fun ChatScreen(
                     },
                     attachments = attachments,
                     onRemoveAttachment = { f -> attachments = attachments - f },
-                    onAttach = { attachments = (attachments + FilePicker.pickFiles()).distinct() },
-                    onAttachFiles = { files -> attachments = (attachments + files).distinct() },
+                    onAttach = { addAttachments(FilePicker.pickFiles()) },
+                    onAttachFiles = { files -> addAttachments(files) },
+                    limits = limits,
                     sendWithCtrlEnter = sendWithCtrlEnter,
                     onSend = { send() },
                     onEditLast = {

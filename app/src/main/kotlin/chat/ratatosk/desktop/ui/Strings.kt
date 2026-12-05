@@ -230,6 +230,7 @@ object Strings {
     val AUTO_ACCEPT_LIMIT = tr("Автоприем файлов до", "Auto-accept files up to")
     val LIMIT_NEVER = tr("Никогда", "Never")
     val LIMIT_ALWAYS = tr("Всегда", "Always")
+    val LIMIT_DEFAULT_MARK = tr("(по умолчанию)", "(default)")
     val LIMIT_DISABLED = tr("Выключено", "Off")
     val SIZE_MB = tr("%s МБ", "%s MB")
     val OPEN_FILE = tr("Открыть файл", "Open file")
@@ -426,6 +427,10 @@ object Strings {
     val MAIL_REGISTER = tr("Завести новый ящик", "Create a new mailbox")
     val MAIL_REGISTER_DESC = tr("Автоматическая регистрация на chatmail сервере", "Automatic registration on a chatmail server")
     val MAIL_SERVER_URL = tr("URL сервера", "Server URL")
+    val ATTACH_TOO_BIG = tr("Больше %s — не отправить: %s", "Larger than %s — can't be sent: %s")
+    val ATTACH_TOO_MANY = tr("К сообщению — не больше %d файлов; не добавлено: %d", "At most %d files per message; not added: %d")
+    val ATTACH_OVER_MAIL_LIMIT = tr("Файл больше %s почтой не уедет — только напрямую по сети.", "A file over %s won't go by mail — only directly over the network.")
+    val CHAT_TEXT_BYTES = tr("%d из %d байт", "%d of %d bytes")
     val MAIL_SERVERS_FETCH = tr("Показать перечень серверов", "Show server list")
     val MAIL_SERVERS_UNCHECKED = tr(
         "Серверы никем не проверены: заведёт ли сервер ящик, покажет сама регистрация. Описания — слова составителей перечня.",

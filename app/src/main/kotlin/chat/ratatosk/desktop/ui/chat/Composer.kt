@@ -64,8 +64,12 @@ fun Composer(
     focusRequester: FocusRequester,
     /** Запись голосового; `null` — в этом чате её нет (второй экран). */
     voice: VoiceRecordingState? = null,
+    limits: chat.ratatosk.desktop.model.InputLimits? = null,
 ) {
-    val canSend = value.text.isNotBlank() || attachments.isNotEmpty()
+    // Предел текста — в байтах UTF-8: кириллица по два, эмодзи по четыре.
+    val textBytes = limits?.textBytes(value.text) ?: 0
+    val tooLong = limits != null && textBytes > limits.maxTextBytes
+    val canSend = (value.text.isNotBlank() || attachments.isNotEmpty()) && !tooLong
 
     Surface(tonalElevation = 2.dp) {
         Column {
@@ -96,6 +100,16 @@ fun Composer(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     attachments.forEach { file -> AttachmentThumb(file, onRemove = { onRemoveAttachment(file) }) }
+                }
+                // Почта — самая узкая ступень: крупный файл по ней не уедет,
+                // и сказать это надо до отправки, а не когда он повиснет.
+                if (limits != null && attachments.any { it.length() > limits.mailFileLimitBytes }) {
+                    Text(
+                        Strings.ATTACH_OVER_MAIL_LIMIT.format(formatFileSize(limits.mailFileLimitBytes.toULong())),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
                 }
             }
 
@@ -139,6 +153,11 @@ fun Composer(
                             }
                         },
                     placeholder = { Text(if (sendWithCtrlEnter) Strings.CHAT_SEND_HINT_CTRL else Strings.CHAT_SEND_HINT_ENTER) },
+                    // Счётчик — только у края: на коротком тексте он шум.
+                    supportingText = if (limits != null && textBytes > limits.maxTextBytes * 4 / 5) {
+                        { Text(Strings.CHAT_TEXT_BYTES.format(textBytes, limits.maxTextBytes)) }
+                    } else null,
+                    isError = tooLong,
                     maxLines = 8,
                 )
                 Spacer(Modifier.width(4.dp))

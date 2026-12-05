@@ -551,13 +551,24 @@ fun StorageSection(
 
         if (!isCompanionMode) {
             val autoAcceptLimit by viewModel.autoAcceptLimit.collectAsState()
+            // Умолчание ядра — отдельным пунктом и с пометкой: так видно,
+            // что выбрано не им, и к нему можно вернуться.
+            val coreDefault = remember { runCatching { org.ratatosk.core.defaultAutoAcceptBytes() }.getOrNull() }
             val limits = listOf(
                 0UL to Strings.LIMIT_NEVER,
                 1024UL * 1024UL to Strings.SIZE_MB.format("1"),
                 1024UL * 1024UL * 10UL to Strings.SIZE_MB.format("10"),
                 1024UL * 1024UL * 100UL to Strings.SIZE_MB.format("100"),
                 null to Strings.LIMIT_ALWAYS
-            )
+            ).let { base ->
+                if (coreDefault == null) base
+                else {
+                    val known = base.any { it.first == coreDefault }
+                    val withDefault = if (known) base else (base + (coreDefault to Strings.LIMIT_UP_TO.format(formatFileSize(coreDefault))))
+                        .sortedBy { it.first ?: ULong.MAX_VALUE }
+                    withDefault.map { (v, label) -> v to if (v == coreDefault) "$label ${Strings.LIMIT_DEFAULT_MARK}" else label }
+                }
+            }
             var showLimitMenu by remember { mutableStateOf(false) }
 
             Box(modifier = Modifier.padding(vertical = 8.dp)) {
