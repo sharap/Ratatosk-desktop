@@ -430,6 +430,12 @@ object Strings {
     val ATTACH_TOO_BIG = tr("Больше %s — не отправить: %s", "Larger than %s — can't be sent: %s")
     val ATTACH_TOO_MANY = tr("К сообщению — не больше %d файлов; не добавлено: %d", "At most %d files per message; not added: %d")
     val ATTACH_OVER_MAIL_LIMIT = tr("Файл больше %s почтой не уедет — только напрямую по сети.", "A file over %s won't go by mail — only directly over the network.")
+    val CHAT_NOTIFY_OFF = tr("Уведомления выключены", "Notifications off")
+    val CHAT_NOTIFY_OFF_UNTIL = tr("Уведомления выключены до %s", "Notifications off until %s")
+    val CHAT_NOTIFY_ON = tr("Включить уведомления", "Turn notifications on")
+    val CHAT_NOTIFY_OFF_HOUR = tr("Без уведомлений на час", "Mute for an hour")
+    val CHAT_NOTIFY_OFF_8H = tr("Без уведомлений на 8 часов", "Mute for 8 hours")
+    val CHAT_NOTIFY_OFF_FOREVER = tr("Без уведомлений, пока не включу", "Mute until I turn it back on")
     val CHAT_TEXT_BYTES = tr("%d из %d байт", "%d of %d bytes")
     val MAIL_SERVERS_FETCH = tr("Показать перечень серверов", "Show server list")
     val MAIL_SERVERS_UNCHECKED = tr(

@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -74,6 +75,7 @@ fun ChatListScreen(
     val groupAvatars by viewModel.groupAvatars.collectAsState()
     val contactAvatars by viewModel.contactAvatars.collectAsState()
     val unreadCounts by viewModel.unreadCounts.collectAsState()
+    val chatNotify by viewModel.chatNotify.collectAsState()
     val allMessages by viewModel.messages.collectAsState()
     val activeChatId by viewModel.activeChatIdFlow.collectAsState()
     val isFresh by viewModel.isCompanionFresh.collectAsState()
@@ -170,6 +172,7 @@ fun ChatListScreen(
                             onWaitingText = { viewModel.channelWaitingText(it) },
                             item = item,
                             unread = unreadCounts[hexId] ?: 0,
+                            muted = chatNotify[hexId]?.let { !it.speaksNow } == true,
                             selected = selectedChatId?.contentEquals(item.chatId) == true,
                             avatar = when (item) {
                                 is ChatItem.GroupChat -> groupAvatars[hexId] ?: viewModel.getGroupAvatar(item.chatId)
@@ -227,6 +230,8 @@ fun ChatListScreen(
 private fun ChatRow(
     item: ChatItem,
     unread: Int,
+    /** Уведомления о чате сейчас выключены (решает ядро, с учётом срока). */
+    muted: Boolean,
     selected: Boolean,
     avatar: ByteArray?,
     /** Слова к ожиданию канала — из ядра, у строки своих нет. */
@@ -320,7 +325,18 @@ private fun ChatRow(
                     Avatar(avatarBytes = avatar, name = shownTitle)
                 }
             },
-            trailingContent = { if (unread > 0) Badge { Text(unread.toString()) } },
+            trailingContent = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (muted) Icon(
+                        Icons.Default.NotificationsOff, Strings.CHAT_NOTIFY_OFF,
+                        tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(16.dp),
+                    )
+                    if (unread > 0) {
+                        if (muted) Spacer(Modifier.width(4.dp))
+                        Badge { Text(unread.toString()) }
+                    }
+                }
+            },
         )
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             DropdownMenuItem(

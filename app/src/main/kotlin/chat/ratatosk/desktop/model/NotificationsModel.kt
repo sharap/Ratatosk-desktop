@@ -38,6 +38,14 @@ interface NotificationsApi {
     fun setWindowFocused(focused: Boolean)
     /** Окно в фокусе — для «прочитано» и тишины уведомлений. */
     val isWindowFocused: StateFlow<Boolean>
+
+    /**
+     * Выбор человека об уведомлениях по чатам (hex `chatId`), только у полного
+     * клиента — у компаньона выбор держит телефон. Нет записи — не спрашивали.
+     */
+    val chatNotify: StateFlow<Map<String, org.ratatosk.core.FfiNotify>>
+    /** Замолчать о чате до [untilMs] (0 — пока не включат) или снова говорить. */
+    fun setChatNotify(chatId: ByteArray, silent: Boolean, untilMs: Long = 0)
 }
 
 /**
@@ -87,6 +95,36 @@ class NotificationsModel(
         groups.groups.onEach { announceOpenedChannels(it) }.launchIn(scope)
     }
 
+    private val _chatNotify = MutableStateFlow<Map<String, org.ratatosk.core.FfiNotify>>(emptyMap())
+    override val chatNotify: StateFlow<Map<String, org.ratatosk.core.FfiNotify>> = _chatNotify.asStateFlow()
+
+    private fun loadChatNotify(chatIds: List<ByteArray>) {
+        session.clientIo { client ->
+            val loaded = chatIds.mapNotNull { id ->
+                runCatching { id.toHexString() to client.chatNotify(id) }.getOrNull()
+            }.toMap()
+            _chatNotify.value = loaded
+        }
+    }
+
+    override fun setChatNotify(chatId: ByteArray, silent: Boolean, untilMs: Long) {
+        session.clientIo("Failed to set chat notifications") { client ->
+            client.setChatNotify(chatId, silent, untilMs.toULong())
+            val now = client.chatNotify(chatId)
+            val hex = chatId.toHexString()
+            _chatNotify.value = _chatNotify.value + (hex to now)
+        }
+    }
+
+    /**
+     * Молчать ли о чате сейчас. Считает ядро: срок кончается сам, и вычитать
+     * даты здесь значило бы второе место для одного правила (§13.3).
+     */
+    private fun silentNow(chatId: ByteArray): Boolean {
+        val client = session.client ?: return false
+        return runCatching { !client.chatNotify(chatId).speaksNow }.getOrDefault(false)
+    }
+
     override fun setWindowFocused(focused: Boolean) {
         _isWindowFocused.value = focused
         dismissIfSeen()
@@ -123,6 +161,9 @@ class NotificationsModel(
             is AppEvent.MessageArrived -> onMessage(event)
             is AppEvent.ReactionsChanged -> onReactions(event)
             is AppEvent.ChannelRequested -> onChannelRequest(event)
+            is AppEvent.ChatsLoaded -> if (session.client != null) {
+                loadChatNotify(event.chats.map { it.chatId } + event.groups.map { it.chatId })
+            }
             else -> {}
         }
     }
@@ -142,6 +183,7 @@ class NotificationsModel(
             val msg = event.message ?: runCatching { session.client?.message(event.msgId) }.getOrNull()
             if (msg?.mine == true) return@launch
             if (isSeen(event.chatId)) return@launch
+            if (silentNow(event.chatId)) return@launch
 
             val hex = event.chatId.toHexString()
             val count = synchronized(pendingByChat) { (pendingByChat[hex] ?: 0).plus(1).also { pendingByChat[hex] = it } }
@@ -172,6 +214,9 @@ class NotificationsModel(
      * Имя — по той же настройке, что и у сообщений: карточка просящего
      * у нас уже есть, но выносить её в уведомление, когда человек просил
      * имён не показывать, нельзя.
+     *
+     * Выключенные уведомления чата заявку **не** глушат: она ждёт ответа,
+     * и незамеченная молча становится отказом.
      */
     private fun onChannelRequest(event: AppEvent.ChannelRequested) {
         val hex = event.chatId.toHexString()
@@ -286,6 +331,7 @@ class NotificationsModel(
 
     private suspend fun announceReaction(chatId: ByteArray, msgId: ByteArray, emoji: String, msg: FfiMessage?, who: String?) {
         if (isSeen(chatId)) return
+        if (silentNow(chatId)) return
         val (showName, showText) = privacy()
         // Автор реакции известен только полному клиенту; компаньону — название чата.
         val title = if (showName) who ?: chatTitle(chatId) else Strings.APP_NAME
@@ -312,5 +358,6 @@ class NotificationsModel(
             messagesById.clear()
         }
         synchronized(announced) { announced.clear() }
+        _chatNotify.value = emptyMap()
     }
 }

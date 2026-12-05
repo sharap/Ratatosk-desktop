@@ -320,6 +320,44 @@ fun ChatScreen(
                             Box {
                                 IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, Strings.CHAT_MORE) }
                                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                    // Уведомления о чате — выбор хранит ядро; у компаньона — телефон.
+                                    if (!isCompanion) {
+                                        val chatNotify by viewModel.chatNotify.collectAsState()
+                                        val notify = chatNotify[chatId.toHexString()]
+                                        if (notify != null && !notify.speaksNow) {
+                                            Text(
+                                                if (notify.untilMs > 0UL) Strings.CHAT_NOTIFY_OFF_UNTIL.format(
+                                                    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+                                                        .format(java.util.Date(notify.untilMs.toLong()))
+                                                ) else Strings.CHAT_NOTIFY_OFF,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.outline,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text(Strings.CHAT_NOTIFY_ON) },
+                                                leadingIcon = { Icon(Icons.Default.Notifications, null) },
+                                                onClick = { menuOpen = false; viewModel.setChatNotify(chatId, silent = false) },
+                                            )
+                                        } else {
+                                            listOf(
+                                                Strings.CHAT_NOTIFY_OFF_HOUR to 3_600_000L,
+                                                Strings.CHAT_NOTIFY_OFF_8H to 8 * 3_600_000L,
+                                                Strings.CHAT_NOTIFY_OFF_FOREVER to 0L,
+                                            ).forEach { (label, span) ->
+                                                DropdownMenuItem(
+                                                    text = { Text(label) },
+                                                    leadingIcon = { Icon(Icons.Default.NotificationsOff, null) },
+                                                    onClick = {
+                                                        menuOpen = false
+                                                        val until = if (span == 0L) 0L else System.currentTimeMillis() + span
+                                                        viewModel.setChatNotify(chatId, silent = true, untilMs = until)
+                                                    },
+                                                )
+                                            }
+                                        }
+                                        HorizontalDivider()
+                                    }
                                     DropdownMenuItem(
                                         text = { Text(Strings.CLEAR_CHAT) },
                                         leadingIcon = { Icon(Icons.Default.DeleteSweep, null) },
