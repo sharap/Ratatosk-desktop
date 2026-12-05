@@ -13,12 +13,50 @@
 #    если сеанс его выставил, а RATATOSK_SCALE позволяет задать свой
 #    (например, RATATOSK_SCALE=2).
 #
-# И одна вещь для телефона: ratatosk.touch — палец через XWayland приходит
-# как мышь, а прокрутку перетаскиванием даёт прослойка в самом приложении.
+# И три вещи для телефона:
+#
+#  * ratatosk.touch — палец через XWayland приходит как мышь, а прокрутку
+#    перетаскиванием даёт прослойка в самом приложении;
+#  * ratatosk.lite — без ряби и теней: кадр рисуется софтверно целиком, и
+#    именно они делают его дорогим (RATATOSK_LITE=0 вернёт обычный вид);
+#  * skiko.renderApi — сразу растр. GPU (Mali-400, Lima) через XWayland даёт
+#    настольный GL 2.1, а Skiko для arm64 собран под GLES и поверхность на
+#    нём не создаёт; с подсказанным расширением GPU рисует медленнее растра
+#    (SKIKO_RENDER_API=OPENGL и MESA_EXTENSION_OVERRIDE=+GL_ARM_rgba8 —
+#    чтобы убедиться самому).
+#
+# И две — для процессора (четыре Cortex-A53 на 1,15 ГГц):
+#
+#  * JIT только первого уровня (C1). Замер на телефоне: процессорного
+#    времени на запуск вдвое меньше (18 с против 32), первые касания после
+#    запуска вдвое быстрее, в работе кадр не дороже, чем с C2, а свободных
+#    ядер больше — ядру с Tor и mDNS они нужны;
+#  * архив классов (AppCDS): первый запуск складывает загруженные классы в
+#    ~/.cache/ratatosk при выходе, следующие читают их оттуда — до первого
+#    кадра 7 с вместо 14–17. Имя архива привязано к jar-у: новая версия —
+#    новый архив, старые убираются.
+#
+# RATATOSK_JAVA_OPTS — что добавить к строке java (например, свои -XX).
 scale="${RATATOSK_SCALE:-${GDK_SCALE:-}}"
+lite="${RATATOSK_LITE:-true}"
+case "$lite" in 0|false|no) lite=false ;; *) lite=true ;; esac
+jar=/usr/share/java/ratatosk/Ratatosk.jar
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/ratatosk"
+cds="$cache/classes-$(stat -c %Y-%s "$jar" 2>/dev/null || echo 0).jsa"
+if mkdir -p "$cache" 2>/dev/null; then
+    find "$cache" -maxdepth 1 -name 'classes-*.jsa' ! -name "${cds##*/}" -delete 2>/dev/null
+    if [ -s "$cds" ]; then cds_opt="-XX:SharedArchiveFile=$cds"; else cds_opt="-XX:ArchiveClassesAtExit=$cds"; fi
+else
+    cds_opt=""
+fi
 exec /usr/bin/java \
+    -XX:TieredStopAtLevel=1 \
+    ${cds_opt:+"$cds_opt"} -Xlog:cds=off \
     -Dratatosk.touch=true \
+    -Dratatosk.lite="$lite" \
+    -Dskiko.renderApi="${SKIKO_RENDER_API:-SOFTWARE_FAST}" \
     -Dskiko.library.path=/usr/lib/ratatosk \
     -Djna.boot.library.path=/usr/lib \
     ${scale:+-Dsun.java2d.uiScale=$scale} \
-    -jar /usr/share/java/ratatosk/Ratatosk.jar "$@"
+    $RATATOSK_JAVA_OPTS \
+    -jar "$jar" "$@"

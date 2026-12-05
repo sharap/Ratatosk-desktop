@@ -52,6 +52,7 @@ import org.ratatosk.core.FfiDeliveryStatus
 import org.ratatosk.core.FfiMessage
 import java.awt.datatransfer.DataFlavor
 import java.io.File
+import chat.ratatosk.desktop.ui.theme.fabElevation
 
 /**
  * Экран переписки. Состояние, которое должно пережить прокрутку (раскрытые
@@ -571,7 +572,7 @@ fun ChatScreen(
 
                 // Кнопка «вниз», когда листаем историю.
                 if (listState.firstVisibleItemIndex > 2) {
-                    SmallFloatingActionButton(
+                    SmallFloatingActionButton(elevation = fabElevation(),
                         onClick = { scope.launch { listState.animateScrollToItem(0) } },
                         modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
                     ) { Icon(Icons.Default.KeyboardArrowDown, Strings.CHAT_SCROLL_DOWN) }

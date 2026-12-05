@@ -34,6 +34,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import qrcode.QRCode
+import chat.ratatosk.desktop.ui.theme.fabElevation
+import chat.ratatosk.desktop.ui.theme.cardElevation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -345,7 +347,7 @@ fun ProfileHeader(
             shape = RectangleShape
         )
         Box {
-            SmallFloatingActionButton(
+            SmallFloatingActionButton(elevation = fabElevation(),
                 // Пока фото нет, выбирать не из чего: сразу к выбору файла.
                 onClick = { if (myAvatar != null && onRemoveAvatar != null) photoMenu = true else onEditAvatar() },
                 modifier = Modifier.size(32.dp),
@@ -392,7 +394,7 @@ fun ProfileHeader(
 private fun YggCard(ygg: chat.ratatosk.desktop.model.YggState?) {
     if (ygg == null || ygg.mode == FfiYggMode.OFF) return
     Spacer(modifier = Modifier.height(16.dp))
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(elevation = cardElevation(), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = Strings.YGG_ADDRESS_LABEL,
@@ -442,7 +444,7 @@ fun ProfileDetails(
     onShowQr: () -> Unit,
     onCopyLink: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(elevation = cardElevation(), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = Strings.FINGERPRINT,
@@ -474,7 +476,7 @@ fun ProfileDetails(
 
     if (torEnabled) {
         Spacer(modifier = Modifier.height(16.dp))
-        Card(modifier = Modifier.fillMaxWidth()) {
+        Card(elevation = cardElevation(), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = Strings.ONION_ADDRESS,
@@ -526,7 +528,7 @@ fun ProfileNotices(notices: List<String>) {
     )
     Spacer(modifier = Modifier.height(8.dp))
     notices.forEach { notice ->
-        Card(
+        Card(elevation = cardElevation(),
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)

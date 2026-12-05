@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import org.ratatosk.core.FfiTransport
 import org.ratatosk.core.FfiYggMode
 import org.ratatosk.core.yggAddress
+import chat.ratatosk.desktop.ui.theme.cardElevation
 
 // Разделы настроек меша Yggdrasil (0.2) и ступени nostr (0.3).
 // Тексты ядра о цене включения показываются в подтверждении **до**
@@ -53,7 +54,7 @@ fun YggdrasilSection(viewModel: RatatoskViewModel) {
         }
     }
 
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Card(elevation = cardElevation(), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             TitleWithDot(Strings.YGG_TRANSPORT, ready[FfiTransport.YGG] == true)
             Text(Strings.YGG_DESC, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -254,7 +255,7 @@ fun NostrSection(viewModel: RatatoskViewModel) {
         }
     }
 
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Card(elevation = cardElevation(), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -466,7 +467,7 @@ fun BluetoothSection(viewModel: RatatoskViewModel) {
     if (!hasRadio) return
     val up = ready[FfiTransport.BT] == true
 
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Card(elevation = cardElevation(), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

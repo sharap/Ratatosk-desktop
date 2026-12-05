@@ -33,6 +33,7 @@ import chat.ratatosk.desktop.ui.components.Avatar
 import chat.ratatosk.desktop.ui.theme.successColor
 import chat.ratatosk.desktop.util.toHexString
 import org.ratatosk.core.FfiContact
+import chat.ratatosk.desktop.ui.theme.fabElevation
 
 /** Список контактов: карточка по щелчку, чат — из меню по правому щелчку. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,7 +85,7 @@ fun ContactsScreen(
         },
         floatingActionButton = {
             if (showFab) {
-                FloatingActionButton(onClick = { showAddDialog = true }) {
+                FloatingActionButton(elevation = fabElevation(), onClick = { showAddDialog = true }) {
                     Icon(Icons.Default.Add, contentDescription = Strings.ADD_CONTACT)
                 }
             }

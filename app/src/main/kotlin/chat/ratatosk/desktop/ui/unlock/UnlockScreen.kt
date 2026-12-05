@@ -13,6 +13,7 @@ import chat.ratatosk.desktop.ui.RatatoskViewModel
 import chat.ratatosk.desktop.ui.Strings
 import chat.ratatosk.desktop.ui.components.SecretTextField
 import org.ratatosk.core.FfiAccount
+import chat.ratatosk.desktop.ui.theme.cardElevation
 
 /**
  * Открытие аккаунта.
@@ -52,7 +53,7 @@ fun UnlockScreen(viewModel: RatatoskViewModel, account: FfiAccount) {
         Spacer(modifier = Modifier.height(32.dp))
 
         error?.let {
-            Card(
+            Card(elevation = cardElevation(),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer

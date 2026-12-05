@@ -1,12 +1,16 @@
 package chat.ratatosk.desktop.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import chat.ratatosk.desktop.util.Lite
 
 private val DarkColorScheme = darkColorScheme(
     primary = Purple80,
@@ -27,6 +31,7 @@ private val LightColorScheme = lightColorScheme(
 val successColor: Color
     @Composable get() = if (isSystemInDarkTheme()) SuccessDark else SuccessLight
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RatatoskTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -56,7 +61,11 @@ fun RatatoskTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+        typography = Typography
+    ) {
+        // Облегчённый режим: без ряби при нажатии — на софтверном растре она
+        // перерисовывает всё окно кадр за кадром (см. Lite).
+        val ripple = if (Lite.enabled) null else LocalRippleConfiguration.current
+        CompositionLocalProvider(LocalRippleConfiguration provides ripple, content = content)
+    }
 }

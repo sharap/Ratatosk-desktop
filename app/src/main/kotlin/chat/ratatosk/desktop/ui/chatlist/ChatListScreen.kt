@@ -43,6 +43,7 @@ import chat.ratatosk.desktop.util.ClipboardUtils
 import chat.ratatosk.desktop.util.DateUtils
 import chat.ratatosk.desktop.util.MessagePreview
 import chat.ratatosk.desktop.util.toHexString
+import chat.ratatosk.desktop.ui.theme.fabElevation
 
 /**
  * Список чатов: группы и те контакты, с кем есть переписка, в порядке
@@ -119,7 +120,7 @@ fun ChatListScreen(
         floatingActionButton = {
             if (showFab) {
                 Box {
-                    FloatingActionButton(onClick = {
+                    FloatingActionButton(elevation = fabElevation(), onClick = {
                         // У компаньона контакты заводит телефон — остаётся только группа.
                         if (isCompanionMode) showCreateGroup = true else showFabMenu = true
                     }) {

@@ -31,6 +31,7 @@ import chat.ratatosk.desktop.util.ClipboardUtils
 import chat.ratatosk.desktop.util.DateUtils
 import chat.ratatosk.desktop.util.toHexString
 import org.ratatosk.core.*
+import chat.ratatosk.desktop.ui.theme.cardElevation
 
 @Composable
 private fun CompanionContactCard(
@@ -223,7 +224,7 @@ fun ContactDetailsScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Verification Status Card
-                Card(
+                Card(elevation = cardElevation(),
                     modifier = Modifier.fillMaxWidth(contentWidth),
                     colors = CardDefaults.cardColors(
                         containerColor = if (contact.verified) 
@@ -290,7 +291,7 @@ fun ContactDetailsScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // Fingerprint and Share
-                Card(modifier = Modifier.fillMaxWidth(contentWidth)) {
+                Card(elevation = cardElevation(), modifier = Modifier.fillMaxWidth(contentWidth)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             text = Strings.FINGERPRINT,
@@ -379,7 +380,7 @@ fun ContactDetailsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Reachability
-                Card(modifier = Modifier.fillMaxWidth(contentWidth)) {
+                Card(elevation = cardElevation(), modifier = Modifier.fillMaxWidth(contentWidth)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             text = Strings.REACHABILITY,
@@ -433,7 +434,7 @@ fun ContactDetailsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Technical Info
-                Card(modifier = Modifier.fillMaxWidth(contentWidth)) {
+                Card(elevation = cardElevation(), modifier = Modifier.fillMaxWidth(contentWidth)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             text = Strings.TECHNICAL_DETAILS,

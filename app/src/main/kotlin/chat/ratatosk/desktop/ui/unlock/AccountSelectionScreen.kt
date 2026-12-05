@@ -22,6 +22,7 @@ import chat.ratatosk.desktop.ui.Strings
 import chat.ratatosk.desktop.ui.components.SecretTextField
 import kotlinx.coroutines.launch
 import org.ratatosk.core.FfiAccount
+import chat.ratatosk.desktop.ui.theme.fabElevation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,7 +84,7 @@ fun AccountSelectionScreen(viewModel: RatatoskViewModel) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { viewModel.setCreatingNewAccount(true) }) {
+            FloatingActionButton(elevation = fabElevation(), onClick = { viewModel.setCreatingNewAccount(true) }) {
                 Icon(Icons.Default.Add, contentDescription = Strings.GENERATE_IDENTITY)
             }
         }

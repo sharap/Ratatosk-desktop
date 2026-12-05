@@ -36,6 +36,7 @@ import org.ratatosk.core.lanWarning
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import chat.ratatosk.desktop.ui.theme.cardElevation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -719,7 +720,7 @@ fun TransportItem(
     onToggle: (Boolean) -> Unit,
     statusContent: @Composable () -> Unit = {}
 ) {
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Card(elevation = cardElevation(), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import chat.ratatosk.desktop.ui.RatatoskViewModel
 import chat.ratatosk.desktop.ui.Strings
 import chat.ratatosk.desktop.ui.components.SecretTextField
+import chat.ratatosk.desktop.ui.theme.cardElevation
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -68,7 +69,7 @@ fun OnboardingScreen(viewModel: RatatoskViewModel) {
 
         onboardingError?.let { err ->
             Spacer(modifier = Modifier.height(16.dp))
-            Card(
+            Card(elevation = cardElevation(),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer
@@ -186,7 +187,7 @@ fun OnboardingScreen(viewModel: RatatoskViewModel) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             notices.forEach { notice ->
-                Card(
+                Card(elevation = cardElevation(),
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant

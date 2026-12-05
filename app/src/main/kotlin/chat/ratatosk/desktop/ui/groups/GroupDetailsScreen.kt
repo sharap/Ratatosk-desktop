@@ -38,6 +38,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+import chat.ratatosk.desktop.ui.theme.fabElevation
 
 /**
  * Сведения о группе: состав, приглашение, исключение, переименование, выход.
@@ -165,7 +166,7 @@ fun GroupDetailsScreen(
                 if (canManage) {
                     var photoMenu by remember { mutableStateOf(false) }
                     Box {
-                        SmallFloatingActionButton(
+                        SmallFloatingActionButton(elevation = fabElevation(),
                             // Пока картинки нет, выбирать не из чего.
                             onClick = { if (avatar != null) photoMenu = true else pickAvatar = true },
                             containerColor = MaterialTheme.colorScheme.primaryContainer

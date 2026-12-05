@@ -49,6 +49,7 @@ import org.ratatosk.core.FfiDeliveryStatus
 import org.ratatosk.core.FfiMessage
 import java.text.SimpleDateFormat
 import java.util.Date
+import chat.ratatosk.desktop.ui.theme.bubbleShadow
 
 /** Что можно сделать с сообщением; `null` — пункта нет. */
 class MessageActions(
@@ -396,7 +397,7 @@ private fun MetaLine(
         // и пока это не случилось, пришедший завтра сказанного не увидит.
         if (raw.inTheChannel == false && notInTheChannelNotice.isNotBlank()) {
             TooltipArea(tooltip = {
-                Surface(shape = RoundedCornerShape(6.dp), tonalElevation = 4.dp, shadowElevation = 2.dp) {
+                Surface(shape = RoundedCornerShape(6.dp), tonalElevation = 4.dp, shadowElevation = bubbleShadow) {
                     Text(
                         notInTheChannelNotice,
                         style = MaterialTheme.typography.bodySmall,
@@ -421,7 +422,7 @@ private fun MetaLine(
             }
             // Подсказка словами: «ждёт собеседника» — не ошибка (FFI.md, WAITING).
             TooltipArea(tooltip = {
-                Surface(shape = RoundedCornerShape(6.dp), tonalElevation = 4.dp, shadowElevation = 2.dp) {
+                Surface(shape = RoundedCornerShape(6.dp), tonalElevation = 4.dp, shadowElevation = bubbleShadow) {
                     Text(
                         if (status == FfiDeliveryStatus.WAITING && waitingNotice.isNotBlank()) "$label. $waitingNotice" else label,
                         style = MaterialTheme.typography.bodySmall,
